@@ -2,24 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ShopCardMedia } from "./ShopCardMedia";
 import { indexingRobots } from "@/lib/seo/indexingRobots";
-import { breadcrumbJsonLd, faqJsonLd } from "@/lib/seo/jsonLd";
+import { breadcrumbJsonLd, faqJsonLd, SITE_URL } from "@/lib/seo/jsonLd";
 import { FaqSection } from "../components/FaqSection";
 import { SHOP_FAQS } from "../data/faqs";
 import { formatNpr } from "@/lib/shop/constants";
 import { categoryLabel, listPublishedProducts } from "@/lib/shop/queries";
+import { absoluteShopImage, COMPONENT_NAME_LIST } from "@/lib/shop/component-catalog";
 import { AddToCartButton } from "./AddToCartButton";
 import { ShopToolbar } from "./ShopToolbar";
 
 export const metadata: Metadata = {
-  title: "Shop | STEM kits & electronic components in Nepal",
-  description:
-    "Buy Arduino boards, sensors, motors, and IoT starter kits from Nepatronix in Kupondole, Lalitpur. Pay by QR after checkout.",
-  alternates: { canonical: "https://nepatronix.org/shop" },
+  title: "Buy Arduino, ESP32 & STEM electronics in Nepal | Nepatronix Shop",
+  description: `Order online only. 2-day delivery. ${COMPONENT_NAME_LIST}. Pay by QR after checkout from Kupondole, Lalitpur.`,
+  keywords: COMPONENT_NAME_LIST.split(", "),
+  alternates: { canonical: `${SITE_URL}/shop` },
   openGraph: {
-    title: "Nepatronix Shop | STEM components & kits",
-    description: "Arduino, sensors, and IoT kits for students and schools in Nepal.",
-    url: "https://nepatronix.org/shop",
-    images: [{ url: "https://nepatronix.org/og-banner.png", width: 1200, height: 630, alt: "Nepatronix Shop" }],
+    title: "Nepatronix Shop | Arduino, ESP32, sensors & kits in Nepal",
+    description: `Online orders only, 2-day delivery. Catalog: ${COMPONENT_NAME_LIST.slice(0, 180)}…`,
+    url: `${SITE_URL}/shop`,
+    images: [{ url: `${SITE_URL}/og-banner.png`, width: 1200, height: 630, alt: "Nepatronix STEM electronics shop Nepal" }],
   },
   robots: indexingRobots,
 };
@@ -35,14 +36,30 @@ export default async function ShopPage({
   const { category, q } = await searchParams;
   const products = await listPublishedProducts(category, q);
   const crumb = breadcrumbJsonLd([
-    { name: "Home", url: "https://nepatronix.org" },
-    { name: "Shop", url: "https://nepatronix.org/shop" },
+    { name: "Home", url: SITE_URL },
+    { name: "Shop", url: `${SITE_URL}/shop` },
   ]);
+  const itemListLd = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Nepatronix STEM electronics components",
+    description: "Arduino, ESP32, sensors, motors, and lab tools sold online in Nepal with 2-day delivery.",
+    numberOfItems: products.length,
+    itemListElement: products.map((p, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      url: `${SITE_URL}/shop/${p.slug}`,
+      name: p.name,
+      image: absoluteShopImage(p.catalogImage || p.imageUrl),
+      description: p.shortDescription,
+    })),
+  };
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumb) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(SHOP_FAQS)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListLd) }} />
       <div className="min-h-screen bg-white">
         <div className="relative overflow-hidden bg-[#020617] pt-32 pb-20">
           <div className="absolute inset-0">
@@ -80,13 +97,16 @@ export default async function ShopPage({
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
               {products.map((p) => (
                 <article key={p.sku} className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-[#C1121F]/20 hover:shadow-md">
-                  <ShopCardMedia href={`/shop/${p.slug}`} name={p.name} frontUrl={p.frontImageUrl} backUrl={p.backImageUrl} />
+                  <ShopCardMedia href={`/shop/${p.slug}`} name={p.name} frontUrl={p.frontImageUrl} backUrl={p.backImageUrl} imageAlt={p.imageAlt} />
                   <div className="flex flex-1 flex-col p-4">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#0a3d62]">{p.sku}</p>
                     <Link href={`/shop/${p.slug}`} className="mt-1 font-semibold text-[#020617] hover:text-[#C1121F]">
                       {p.name}
                     </Link>
                     <p className="mt-1 text-xs text-slate-500">{categoryLabel(String(p.category))}</p>
+                    {p.shortDescription ? (
+                      <p className="mt-1 line-clamp-3 text-xs leading-5 text-slate-600">{p.shortDescription}</p>
+                    ) : null}
                     <p className="mt-2 text-lg font-bold text-[#C1121F]">{formatNpr(p.priceNpr)}</p>
                     <p className={`text-[11px] font-medium ${p.stock > 0 ? "text-emerald-700" : "text-slate-400"}`}>
                       {p.stock > 0 ? `${p.stock} in stock` : "Out of stock"}

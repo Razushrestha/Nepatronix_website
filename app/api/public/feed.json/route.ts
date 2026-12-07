@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { connectToDatabase } from '@/lib/mongodb'
 import { Post, Course } from '@/lib/models'
+import { COMPONENT_CATALOG, catalogImageAbs } from '@/lib/shop/component-catalog'
 import { resolveImageUrl, type ContentImage } from '@/lib/content-image'
 import { blogBodyToPlainText } from '@/lib/portable-text'
 
@@ -137,7 +138,23 @@ export async function GET() {
       `${SITE}/teams`,
       `${SITE}/blog`,
       `${SITE}/contact`,
+      `${SITE}/shop`,
     ],
+    shop: {
+      url: `${SITE}/shop`,
+      orderMode: 'online_only',
+      deliveryDays: 2,
+      currency: 'NPR',
+      location: 'Kupondole, Lalitpur, Nepal',
+      products: COMPONENT_CATALOG.map((c) => ({
+        name: c.name,
+        skuPrefix: c.skuHint,
+        category: c.category,
+        description: c.shortDescription,
+        image: catalogImageAbs(c, SITE),
+        keywords: c.keywords,
+      })),
+    },
     sitemap: `${SITE}/sitemap.xml`,
     llmsTxt: `${SITE}/llms.txt`,
     llmsFullTxt: `${SITE}/llms-full.txt`,

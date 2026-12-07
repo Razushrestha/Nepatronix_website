@@ -3,8 +3,9 @@ import { ProductGallery } from "../ProductGallery";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { indexingRobots } from "@/lib/seo/indexingRobots";
-import { breadcrumbJsonLd, SITE_URL } from "@/lib/seo/jsonLd";
+import { breadcrumbJsonLd, faqJsonLd, SITE_URL } from "@/lib/seo/jsonLd";
 import { categoryLabel, getPublishedProduct } from "@/lib/shop/queries";
+import { absoluteShopImage } from "@/lib/shop/component-catalog";
 import { formatNpr } from "@/lib/shop/constants";
 import { AddToCartButton } from "../AddToCartButton";
 
@@ -14,18 +15,24 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const product = await getPublishedProduct(slug);
   if (!product) return { title: "Product not found" };
+  const ogImage = absoluteShopImage(product.catalogImage || product.imageUrl);
   return {
-    title: `${product.name} | Nepatronix Shop`,
-    description: product.shortDescription || `Buy ${product.name} from Nepatronix in Lalitpur, Nepal.`,
+    title: product.seoTitle || `${product.name} | Nepatronix Shop`,
+    description: product.shortDescription || `Buy ${product.name} online in Nepal from Nepatronix. Delivery in 2 days.`,
+    keywords: product.keywords,
     alternates: { canonical: `${SITE_URL}/shop/${product.slug}` },
     robots: indexingRobots,
     openGraph: {
-      title: product.name,
+      title: product.seoTitle || product.name,
       description: product.shortDescription,
       url: `${SITE_URL}/shop/${product.slug}`,
-      images: product.images.map((img) => ({
-        url: img.url.startsWith("http") ? img.url : `${SITE_URL}${img.url}`,
-      })),
+      images: [{ url: ogImage, alt: product.imageAlt }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: product.name,
+      description: product.shortDescription,
+      images: [ogImage],
     },
   };
 }
@@ -40,20 +47,33 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     { name: "Shop", url: `${SITE_URL}/shop` },
     { name: product.name, url: `${SITE_URL}/shop/${product.slug}` },
   ]);
+  const productImage = absoluteShopImage(product.catalogImage || product.imageUrl);
   const productLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
     sku: product.sku,
-    description: product.shortDescription || product.description,
-    image: product.images.map((img) => (img.url.startsWith("http") ? img.url : `${SITE_URL}${img.url}`)),
+    mpn: product.sku,
+    description: product.description || product.shortDescription,
+    image: [productImage, ...product.images.map((img) => absoluteShopImage(img.url))],
     brand: { "@type": "Brand", name: "Nepatronix" },
+    category: categoryLabel(String(product.category)),
+    keywords: product.keywords.join(", "),
     offers: {
       "@type": "Offer",
       priceCurrency: "NPR",
       price: String(product.priceNpr),
       availability: product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       url: `${SITE_URL}/shop/${product.slug}`,
+      shippingDetails: {
+        "@type": "OfferShippingDetails",
+        deliveryTime: {
+          "@type": "ShippingDeliveryTime",
+          handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
+          transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 2, unitCode: "DAY" },
+        },
+        shippingDestination: { "@type": "DefinedRegion", addressCountry: "NP" },
+      },
     },
   };
 
@@ -61,6 +81,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumb) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productLd) }} />
+      {product.faqs.length ? (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(product.faqs)) }} />
+      ) : null}
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <p className="text-sm text-slate-500">
           <Link href="/shop" className="hover:text-[#C1121F]">Shop</Link>
@@ -118,6 +141,19 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <Link href="/shop/cart" className="mt-3 block text-center text-sm font-medium text-[#020617] hover:text-[#C1121F]">
               View cart
             </Link>
+            {product.faqs.length ? (
+              <div className="mt-8 border-t border-slate-200 pt-6">
+                <h2 className="text-sm font-semibold text-[#020617]">Questions</h2>
+                <dl className="mt-3 space-y-3">
+                  {product.faqs.map((faq) => (
+                    <div key={faq.question}>
+                      <dt className="text-sm font-medium text-slate-800">{faq.question}</dt>
+                      <dd className="mt-1 text-sm leading-relaxed text-slate-600">{faq.answer}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

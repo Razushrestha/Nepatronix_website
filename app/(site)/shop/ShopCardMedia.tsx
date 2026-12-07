@@ -8,18 +8,20 @@ export function ShopCardMedia({
   name,
   frontUrl,
   backUrl,
+  imageAlt,
 }: {
   href: string;
   name: string;
   frontUrl: string;
   backUrl?: string;
+  imageAlt?: string;
 }) {
   const hasBack = Boolean(backUrl);
   return (
     <Link href={href} className="group relative aspect-square bg-white">
       <ShopImage
         src={frontUrl}
-        alt={`${name} front`}
+        alt={imageAlt || `${name} front`}
         fill
         sizes="(max-width: 768px) 50vw, 25vw"
         className={`object-contain p-4 transition-opacity duration-200 ${hasBack ? "group-hover:opacity-0" : ""}`}

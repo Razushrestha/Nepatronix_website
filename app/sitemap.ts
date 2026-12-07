@@ -2,6 +2,7 @@ import { MetadataRoute } from "next";
 import { ourServices } from "./(site)/data";
 import { canonicalBlogSlug } from "@/lib/blog/slugPath";
 import { escapeXmlUrlForSitemap } from "@/lib/sitemap/escapeXmlUrl";
+import { absoluteShopImage, findComponentSeo } from "@/lib/shop/component-catalog";
 import { connectToDatabase } from "@/lib/mongodb";
 import {
   CoursePdf,
@@ -74,7 +75,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let courses: { _id: unknown; updatedAt?: Date | string }[] = [];
   let coursePdfs: { courseId?: number; updatedAt?: Date | string }[] = [];
   let courseVideos: { courseId?: number; updatedAt?: Date | string }[] = [];
-  let shopProducts: { slug?: string; updatedAt?: Date | string }[] = [];
+  let shopProducts: { slug?: string; updatedAt?: Date | string; sku?: string; name?: string; frontImage?: { url?: string } }[] = [];
 
   try {
     await connectToDatabase();
@@ -88,7 +89,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       CourseVideo.find({ isPublished: true }).select("courseId updatedAt").lean(),
       Gallery.findOne().sort({ updatedAt: -1 }).select("updatedAt").lean(),
       ShopProduct.find({ status: "published", slug: { $exists: true, $ne: "" } })
-        .select("slug updatedAt")
+        .select("slug sku name updatedAt frontImage")
         .lean(),
     ]);
 
@@ -102,7 +103,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     galleryTouch = galleryDoc?.updatedAt
       ? new Date(galleryDoc.updatedAt).toISOString()
       : null;
-    shopProducts = shopDocs as { slug?: string; updatedAt?: Date | string }[];
+    shopProducts = shopDocs as typeof shopProducts;
   } catch {
     // Static routes only if MongoDB is unreachable
   }
@@ -131,11 +132,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const product of shopProducts) {
     const slug = typeof product.slug === "string" ? product.slug.trim() : "";
     if (!slug) continue;
+    const seo = findComponentSeo(product.sku, product.name);
+    const img =
+      seo?.image ||
+      (typeof product.frontImage?.url === "string" ? product.frontImage.url : "");
     putEntry(map, {
       url: `${baseUrl}/shop/${slug}`,
       lastModified: product.updatedAt ? new Date(product.updatedAt) : new Date(),
       changeFrequency: "weekly",
       priority: 0.64,
+      ...(img ? { images: [absoluteShopImage(img, baseUrl)] } : {}),
     });
   }
 

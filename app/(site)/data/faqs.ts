@@ -116,6 +116,20 @@ export const SHOP_FAQS: FaqQA[] = [
       'Place the order with your email. Nepatronix sends a payment QR plus the component list and prices to that inbox. Include the order ID in the payment remarks, then reply with a screenshot. Pickup is at Kupondole, Lalitpur unless you requested delivery.',
   },
   {
+    question: 'Can I order electronics components online in Nepal?',
+    answer:
+      'Yes. The Nepatronix shop is online only. You can order Arduino, ESP32, sensors, motors, and lab tools from anywhere in Nepal. Delivery time is 2 days.',
+  },
+  {
+    question: 'What is the delivery time?',
+    answer: 'Standard delivery for shop components is 2 days after payment is confirmed.',
+  },
+  {
+    question: 'Which STEM components do you sell?',
+    answer:
+      'Arduino Uno, Arduino USB cable, ESP32, HC-SR04 ultrasonic, DHT11, PIR, IR, rain and soil moisture sensors, MQ-2 and MQ-3 gas sensors, LDR, relays, SG90 servo, BO motor, L298N driver, I2C 16x2 LCD, LEDs, breadboard, jumper wires, soldering tools, battery holders, and LiPo packs. Full catalog: https://nepatronix.org/shop',
+  },
+  {
     question: 'Can schools order kits in bulk?',
     answer:
       'Yes. Add items to the cart or email info@nepatronix.org with SKUs and quantities. Institutional orders can be invoiced separately.',

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { connectToDatabase } from '@/lib/mongodb'
 import { Post, Course, Testimonial } from '@/lib/models'
+import { COMPONENT_CATALOG, catalogImageAbs } from '@/lib/shop/component-catalog'
 import { blogBodyToPlainText } from '@/lib/portable-text'
 
 export const revalidate = 21600
@@ -110,7 +111,25 @@ export async function GET() {
   lines.push('- Q: Are Nepatronix certificates recognised? A: Yes. Selected programs align with IIT Madras SWAYAM Plus and NCrF Level 4.5; each certificate has a public verification link.')
   lines.push('- Q: Does Nepatronix work with schools? A: Yes — teacher training, STEM lab setup and multi-school implementation are core services.')
   lines.push('- Q: Does Nepatronix build custom products? A: Yes, through the Meta-Tronix vertical (custom software, websites, IoT hardware).')
+  lines.push('- Q: Can I buy Arduino and sensors online from Nepatronix? A: Yes. The shop is online only with 2-day delivery in Nepal. Catalog: ' + SITE + '/shop')
   lines.push('')
+  lines.push('## STEM electronics catalog (name, description, image)')
+  lines.push('Online orders only. Delivery: 2 days. Location: Kupondole, Lalitpur, Nepal. Currency: NPR.')
+  lines.push('')
+  for (const c of COMPONENT_CATALOG) {
+    lines.push(`### ${c.name}`)
+    lines.push(`SKU prefix: ${c.skuHint}`)
+    lines.push(`Category: ${c.category}`)
+    lines.push(`Image: ${catalogImageAbs(c, SITE)}`)
+    lines.push(`Summary: ${c.shortDescription}`)
+    lines.push(`Description: ${c.description}`)
+    if (c.specifications) lines.push(`Specs: ${c.specifications.replace(/\n/g, ' | ')}`)
+    lines.push(`Keywords: ${c.keywords.join(', ')}`)
+    for (const faq of c.faqs) {
+      lines.push(`- Q: ${faq.question} A: ${faq.answer}`)
+    }
+    lines.push('')
+  }
   if (courses.length) {
     lines.push('## Course catalog')
     for (const c of courses) {

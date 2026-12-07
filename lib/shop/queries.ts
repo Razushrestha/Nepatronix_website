@@ -1,6 +1,7 @@
 import { connectToDatabase } from '@/lib/mongodb'
 import { ShopOrder, ShopProduct } from '@/lib/models'
 import { SHOP_CATEGORIES, type ShopCategory } from '@/lib/shop/constants'
+import { findComponentSeo, type ComponentSeo } from '@/lib/shop/component-catalog'
 
 export type PublicProduct = {
   sku: string
@@ -21,6 +22,11 @@ export type PublicProduct = {
   backImageUrl: string
   imageVersion: string
   images: { url: string; alt?: string }[]
+  keywords: string[]
+  seoTitle: string
+  imageAlt: string
+  faqs: { question: string; answer: string }[]
+  catalogImage: string
 }
 
 function asImage(value: unknown): { url: string; alt?: string } | null {
@@ -43,23 +49,29 @@ function publicImageUrl(url: string, version: number) {
 }
 
 function mapProduct(doc: Record<string, unknown>): PublicProduct {
+  const sku = String(doc.sku || '')
+  const name = String(doc.name || '')
+  const seo: ComponentSeo | undefined = findComponentSeo(sku, name)
   const listed = Array.isArray(doc.images)
     ? (doc.images as unknown[]).map(asImage).filter((i): i is { url: string; alt?: string } => Boolean(i))
     : []
-  const front = asImage(doc.frontImage) || listed[0]
+  const front = asImage(doc.frontImage) || listed[0] || (seo ? { url: seo.image, alt: seo.imageAlt } : null)
   const back = asImage(doc.backImage) || (listed[1]?.url !== front?.url ? listed[1] : undefined)
   const images = [front, back].filter((i): i is { url: string; alt?: string } => Boolean(i?.url))
-  const imageUrl = front?.url || '/shop-placeholder.svg'
+  const imageUrl = front?.url || seo?.image || '/shop-placeholder.svg'
   const updated = doc.updatedAt ? new Date(String(doc.updatedAt)).getTime() : 0
   const withVersion = (url: string) => publicImageUrl(url, updated)
+  const dbShort = String(doc.shortDescription || '').trim()
+  const dbDesc = String(doc.description || '').replace(/<[^>]+>/g, ' ').trim()
+  const dbSpecs = String(doc.specifications || '').trim()
   return {
-    sku: String(doc.sku || ''),
-    name: String(doc.name || ''),
+    sku,
+    name: name || seo?.name || '',
     slug: String(doc.slug || ''),
-    category: String(doc.category || 'other'),
-    shortDescription: String(doc.shortDescription || ''),
-    description: String(doc.description || ''),
-    specifications: String(doc.specifications || ''),
+    category: String(doc.category || seo?.category || 'other'),
+    shortDescription: dbShort.length >= 40 ? dbShort : seo?.shortDescription || dbShort,
+    description: dbDesc.length >= 80 ? dbDesc : seo?.description || dbDesc,
+    specifications: dbSpecs.length >= 20 ? dbSpecs : seo?.specifications || dbSpecs,
     priceNpr: Number(doc.priceNpr) || 0,
     compareAtPriceNpr: doc.compareAtPriceNpr != null ? Number(doc.compareAtPriceNpr) : undefined,
     stock: Number(doc.stock) || 0,
@@ -70,7 +82,16 @@ function mapProduct(doc: Record<string, unknown>): PublicProduct {
     frontImageUrl: withVersion(imageUrl),
     backImageUrl: back?.url ? withVersion(back.url) : '',
     imageVersion: updated ? String(updated) : '',
-    images: images.map((img) => ({ ...img, url: withVersion(img.url) })),
+    images: images.map((img) => ({
+      ...img,
+      url: withVersion(img.url),
+      alt: img.alt || seo?.imageAlt || name,
+    })),
+    keywords: seo?.keywords || [],
+    seoTitle: seo?.seoTitle || `${name} | Nepatronix Shop`,
+    imageAlt: seo?.imageAlt || `${name} — Nepatronix shop`,
+    faqs: seo?.faqs || [],
+    catalogImage: seo?.image || imageUrl,
   }
 }
 
@@ -83,7 +104,7 @@ export async function listPublishedProducts(category?: string, q?: string) {
   const query = (q || '').trim()
   if (query) {
     const rx = { $regex: query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' }
-    filter.$or = [{ name: rx }, { sku: rx }, { shortDescription: rx }]
+    filter.$or = [{ name: rx }, { sku: rx }, { shortDescription: rx }, { description: rx }, { specifications: rx }]
   }
   const docs = await ShopProduct.find(filter).sort({ featured: -1, name: 1 }).lean()
   return (docs as Record<string, unknown>[]).map(mapProduct)

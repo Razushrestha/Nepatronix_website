@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { connectToDatabase } from '@/lib/mongodb'
 import { Post, Course } from '@/lib/models'
+import { COMPONENT_CATALOG, COMPONENT_NAME_LIST, catalogImageAbs } from '@/lib/shop/component-catalog'
 
 // Refresh once every 6 hours to keep AI crawlers in sync without hammering Mongo.
 export const revalidate = 21600
@@ -72,6 +73,14 @@ export async function GET() {
   lines.push(`- Team: ${SITE}/teams`)
   lines.push(`- Contact: ${SITE}/contact`)
   lines.push(`- Gallery: ${SITE}/image`)
+  lines.push(`- Shop (online only, 2-day delivery): ${SITE}/shop`)
+  lines.push('')
+  lines.push('## STEM electronics shop')
+  lines.push('Orders are online only. Delivery time: 2 days. Pickup: Kupondole, Lalitpur, Nepal.')
+  lines.push(`Catalog: ${COMPONENT_NAME_LIST}.`)
+  for (const c of COMPONENT_CATALOG) {
+    lines.push(`- ${c.name} — ${c.shortDescription} Image: ${catalogImageAbs(c, SITE)} Page: ${SITE}/shop`)
+  }
   lines.push('')
   if (courses.length) {
     lines.push('## Featured courses')
