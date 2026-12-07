@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { connectToDatabase } from '@/lib/mongodb'
 import { getModel } from '@/lib/admin-models'
 import { getCollection, canView, canEdit } from '@/lib/admin-collections'
 import { requireRole, hashPassword } from '@/lib/auth'
 import { postLinkToFacebook, isFacebookConfigured } from '@/lib/facebook'
 import { prepareShopProductBody } from '@/lib/shop/prepare-product'
+import { persistShopImages } from '@/lib/shop/persist-image'
 
 export const runtime = 'nodejs'
 
@@ -24,7 +26,10 @@ export async function GET(
   const projection = collection === 'adminusers' ? '-passwordHash' : undefined
   const doc = await Model.findById(id, projection).lean()
   if (!doc) return NextResponse.json({ error: 'Not found' }, { status: 404 })
-  return NextResponse.json({ item: JSON.parse(JSON.stringify(doc)) })
+  return NextResponse.json(
+    { item: JSON.parse(JSON.stringify(doc)) },
+    { headers: { 'Cache-Control': 'no-store' } }
+  )
 }
 
 export async function PATCH(
@@ -43,7 +48,10 @@ export async function PATCH(
   await connectToDatabase()
   const body = await req.json()
   delete body._id
+  delete body.id
+  delete body.__v
   delete body.createdAt
+  delete body.updatedAt
 
   if (collection === 'adminusers') {
     if (user.role !== 'admin') return NextResponse.json({ error: 'Admins only' }, { status: 403 })
@@ -53,11 +61,26 @@ export async function PATCH(
     delete body.password
   }
 
+  const unset: Record<string, 1> = {}
   if (collection === 'shopproducts') {
     prepareShopProductBody(body)
+    await persistShopImages(body)
+    if (!body.frontImage) {
+      delete body.frontImage
+      unset.frontImage = 1
+    }
+    if (!body.backImage) {
+      delete body.backImage
+      unset.backImage = 1
+    }
+    body.updatedAt = new Date()
   }
 
-  const doc = await Model.findByIdAndUpdate(id, body, { new: true, runValidators: true }).lean()
+  const doc = await Model.findByIdAndUpdate(
+    id,
+    { $set: body, ...(Object.keys(unset).length ? { $unset: unset } : {}) },
+    { new: true, runValidators: true, timestamps: true }
+  ).lean()
   if (!doc) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   // Manual "Share to Facebook" from the blog editor.
@@ -85,7 +108,12 @@ export async function PATCH(
 
   const obj = JSON.parse(JSON.stringify(doc)) as Record<string, unknown>
   delete obj.passwordHash
-  return NextResponse.json({ item: obj })
+  if (collection === 'shopproducts') {
+    revalidatePath('/shop')
+    const slug = String(obj.slug || body.slug || '')
+    if (slug) revalidatePath(`/shop/${slug}`)
+  }
+  return NextResponse.json({ item: obj }, { headers: { 'Cache-Control': 'no-store' } })
 }
 
 export async function DELETE(

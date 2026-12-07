@@ -100,6 +100,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <p className={`mt-4 text-sm font-medium ${product.stock > 0 ? "text-emerald-700" : "text-slate-400"}`}>
               {product.stock > 0 ? `${product.stock} ${product.unit} in stock` : "Out of stock"}
             </p>
+            <p className="mt-2 text-sm text-slate-500">You can order online only. Delivery time: 2 days.</p>
             {product.datasheetUrl ? (
               <a href={product.datasheetUrl} className="mt-3 inline-block text-sm font-medium text-[#0a3d62] underline" target="_blank" rel="noreferrer">
                 Datasheet

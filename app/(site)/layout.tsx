@@ -5,6 +5,7 @@ import Breadcrumb from "./components/Breadcrumb";
 import MahabirChat from "./components/MahabirChat";
 import VisitTracker from "./components/VisitTracker";
 import { ShopProviders } from "./components/ShopProviders";
+import { PwaInstall } from "./components/PwaInstall";
 
 // Default ISR for public SEO pages in the site group.
 export const revalidate = 3600;
@@ -55,6 +56,7 @@ export default function SiteLayout({
         <Breadcrumb />
         <main>{children}</main>
         <MahabirChat />
+        <PwaInstall />
         <Footer />
       </ShopProviders>
     </>

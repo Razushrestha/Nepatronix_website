@@ -3,9 +3,8 @@ import { connectToDatabase } from '@/lib/mongodb'
 import { requireHrSession } from '@/lib/hr/auth'
 import { HrAttendance, HrEmployee } from '@/lib/hr/models'
 import { dateKey } from '@/lib/hr/attendance-utils'
-import { getClientIpFromHeaders, validateAttendanceLocation } from '@/lib/hr/geo'
-import { ceoRemoteAttendanceAllowed, departmentRequiresGps } from '@/lib/hr/constants'
-import { getEffectiveAllowedIps, getEffectiveOfficeCoords, getEffectiveAttendanceStartDate, formatAttendanceStartLabel } from '@/lib/hr/service'
+import { distanceMeters, getClientIpFromHeaders, requireGpsCoordinates } from '@/lib/hr/geo'
+import { getEffectiveOfficeCoords, getEffectiveAttendanceStartDate, formatAttendanceStartLabel } from '@/lib/hr/service'
 import { getOfficeSettings } from '@/lib/hr/models'
 
 export const runtime = 'nodejs'
@@ -28,33 +27,10 @@ export async function POST(req: NextRequest) {
     const emp = await HrEmployee.findById(session.id).lean()
     if (!emp) return NextResponse.json({ error: 'Employee not found' }, { status: 404 })
 
+    const loc = requireGpsCoordinates(lat, lng)
+    if (!loc.ok) return NextResponse.json({ error: loc.error }, { status: 403 })
+
     const settings = await getOfficeSettings()
-    const office = getEffectiveOfficeCoords(settings)
-    const requireGps = departmentRequiresGps(emp.department)
-    const ceoRemote = ceoRemoteAttendanceAllowed({
-      role: emp.role,
-      department: emp.department,
-      position: emp.position,
-      allowRemoteAttendance: emp.allowRemoteAttendance,
-    })
-
-    if (!ceoRemote) {
-      const loc = validateAttendanceLocation({
-        clientIp: getRequestIp(req),
-        allowedIps: getEffectiveAllowedIps(settings),
-        latitude: lat ?? NaN,
-        longitude: lng ?? NaN,
-        accuracy,
-        officeLat: office.latitude,
-        officeLng: office.longitude,
-        radiusMeters: office.radiusMeters,
-        requireGps,
-      })
-      if (!loc.ok) {
-        return NextResponse.json({ error: loc.error }, { status: 403 })
-      }
-    }
-
     const today = dateKey(new Date())
     const attendanceStartDate = getEffectiveAttendanceStartDate(settings)
     if (today < attendanceStartDate) {
@@ -74,11 +50,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Already checked out today' }, { status: 400 })
     }
 
+    const office = getEffectiveOfficeCoords(settings)
     const ip = getRequestIp(req)
     record.checkOut = new Date()
     record.checkOutIp = ip
     record.checkOutLat = lat
     record.checkOutLng = lng
+    record.checkOutAccuracy = accuracy
+    record.checkOutDistanceM =
+      lat != null && lng != null
+        ? Math.round(distanceMeters(lat, lng, office.latitude, office.longitude))
+        : undefined
     await record.save()
 
     return NextResponse.json({ success: true, checkOut: record.checkOut })

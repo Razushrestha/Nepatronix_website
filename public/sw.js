@@ -1,33 +1,56 @@
-// Self-uninstalling service worker.
-// Any browser that previously registered a worker on this origin will fetch
-// this file, take over, unregister itself, clear caches, and then let the
-// network handle every request. Once no clients hold a stale registration,
-// the 404s stop. Harmless to keep permanently.
+const CACHE = "nepatronix-app-v1";
+const PRECACHE = ["/", "/icons/icon-192.png", "/icons/icon-512.png", "/logo.png"];
 
-self.addEventListener("install", () => {
-  self.skipWaiting();
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(PRECACHE))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      try {
-        await self.registration.unregister();
-      } catch {}
-      const cacheKeys = await caches.keys();
-      await Promise.all(cacheKeys.map((key) => caches.delete(key)));
-      const clients = await self.clients.matchAll({ includeUncontrolled: true });
-      for (const client of clients) {
-        if (client.url) {
-          client.postMessage({ type: "SW_UNREGISTERED" });
-        }
-      }
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
       await self.clients.claim();
     })()
   );
 });
 
+function bypass(url) {
+  const path = new URL(url).pathname;
+  return (
+    path.startsWith("/api/") ||
+    path.startsWith("/admin") ||
+    path.startsWith("/hr") ||
+    path.startsWith("/attendance")
+  );
+}
+
 self.addEventListener("fetch", (event) => {
-  // Pass through to the network; never intercept.
-  return;
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (bypass(url)) return;
+
+  event.respondWith(
+    fetch(request)
+      .then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      })
+      .catch(async () => {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        if (request.mode === "navigate") return caches.match("/");
+        return Response.error();
+      })
+  );
 });

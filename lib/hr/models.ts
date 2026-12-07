@@ -59,7 +59,7 @@ export interface HrEmployeeDoc {
   bankName?: string
   bankAccount?: string
   paidLeaveEligible: boolean
-  /** When true, check-in/out skips office GPS / Wi‑Fi rules. */
+  /** Legacy flag — attendance is allowed from any GPS location for all staff. */
   allowRemoteAttendance: boolean
   lastLoginAt?: Date
   active: boolean
@@ -182,9 +182,12 @@ export interface HrAttendanceDoc {
   checkInLat?: number
   checkInLng?: number
   checkInAccuracy?: number
+  checkInDistanceM?: number
   checkOutIp?: string
   checkOutLat?: number
   checkOutLng?: number
+  checkOutAccuracy?: number
+  checkOutDistanceM?: number
   manualOverride?: boolean
   overrideReason?: string
 }
@@ -209,9 +212,12 @@ const HrAttendanceSchema = new Schema<HrAttendanceDoc>(
     checkInLat: Number,
     checkInLng: Number,
     checkInAccuracy: Number,
+    checkInDistanceM: Number,
     checkOutIp: String,
     checkOutLat: Number,
     checkOutLng: Number,
+    checkOutAccuracy: Number,
+    checkOutDistanceM: Number,
     manualOverride: Boolean,
     overrideReason: String,
   },

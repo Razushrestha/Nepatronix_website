@@ -83,11 +83,11 @@ export const DEFAULT_OFFICE = {
 /** Official attendance / payroll start — Shrawan 1 (17 Jul 2026). Days before this are ignored. */
 export const DEFAULT_ATTENDANCE_START_DATE = '2026-07-17'
 
-/** Departments that only need office Wi‑Fi — no GPS / geofence. */
-export const GPS_EXEMPT_DEPARTMENTS: readonly HrDepartment[] = ['stem-innovation-nepal']
+/** Kept for settings display; GPS is now required for every department. */
+export const GPS_EXEMPT_DEPARTMENTS: readonly HrDepartment[] = []
 
-export function departmentRequiresGps(department: string): boolean {
-  return !GPS_EXEMPT_DEPARTMENTS.includes(department as HrDepartment)
+export function departmentRequiresGps(_department: string): boolean {
+  return true
 }
 
 export function departmentLabel(slug: string): string {
@@ -122,47 +122,23 @@ export type RemoteAttendanceSubject = {
   allowRemoteAttendance?: boolean
 }
 
-function isCeoOrFounderTitle(position?: string): boolean {
-  return /\b(ceo|founder)\b/i.test(position || '')
-}
-
 /**
- * Who may check in/out from any place (no office GPS / Wi‑Fi).
- * - System role `ceo`
- * - Explicit `allowRemoteAttendance` on the employee
- * - Nepatronix CEO/Founder title with an elevated HR role (e.g. Super HR Admin who is the CEO)
+ * Everyone may check in from any place. GPS is still recorded for the map.
  */
 export function ceoRemoteAttendanceAllowed(
-  roleOrSubject: string | RemoteAttendanceSubject,
-  department?: string
+  _roleOrSubject?: string | RemoteAttendanceSubject,
+  _department?: string
 ): boolean {
-  const emp: RemoteAttendanceSubject =
-    typeof roleOrSubject === 'object'
-      ? roleOrSubject
-      : { role: roleOrSubject, department: department || '' }
-
-  if (emp.allowRemoteAttendance) return true
-  if (isCeoRole(emp.role)) return true
-  if (
-    emp.department === 'nepatronix' &&
-    isCeoOrFounderTitle(emp.position) &&
-    (emp.role === 'super_hr_admin' || emp.role === 'manager' || emp.role === 'hr_staff')
-  ) {
-    return true
-  }
-  return false
+  return true
 }
 
-/** Whether check-in or check-out must pass office GPS / Wi‑Fi rules. */
+/** Check-in and check-out always capture GPS; office geofence is not enforced. */
 export function attendanceActionRequiresLocation(
-  roleOrSubject: string | RemoteAttendanceSubject,
-  _action: 'check_in' | 'check_out',
-  department?: string
+  _roleOrSubject?: string | RemoteAttendanceSubject,
+  _action?: 'check_in' | 'check_out',
+  _department?: string
 ): boolean {
-  if (typeof roleOrSubject === 'object') {
-    return !ceoRemoteAttendanceAllowed(roleOrSubject)
-  }
-  return !ceoRemoteAttendanceAllowed(roleOrSubject, department || '')
+  return true
 }
 
 /** Employment types that use custom work-day selection (Sat/Sun always off). */

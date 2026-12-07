@@ -72,10 +72,11 @@ export default function HrManageSettingsPage() {
           <input className="hr-input" value={form.endTime} onChange={(e) => setForm({ ...form, endTime: e.target.value })} />
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <input className="hr-input" placeholder="Latitude" value={form.latitude} onChange={(e) => setForm({ ...form, latitude: e.target.value })} />
-          <input className="hr-input" placeholder="Longitude" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} />
+          <input className="hr-input" placeholder="Office latitude (map reference)" value={form.latitude} onChange={(e) => setForm({ ...form, latitude: e.target.value })} />
+          <input className="hr-input" placeholder="Office longitude (map reference)" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} />
         </div>
-        <input className="hr-input" placeholder="GPS radius (m)" value={form.radiusMeters} onChange={(e) => setForm({ ...form, radiusMeters: e.target.value })} />
+        <p className="text-xs text-slate-500">Office coordinates are stored as a reference. Staff may check in from any GPS location.</p>
+        <input className="hr-input" placeholder="Reference radius (m)" value={form.radiusMeters} onChange={(e) => setForm({ ...form, radiusMeters: e.target.value })} />
         <label className="block text-sm font-medium text-slate-700">
           Attendance start date
           <input

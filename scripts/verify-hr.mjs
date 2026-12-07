@@ -291,7 +291,7 @@ async function main() {
     }
   }
 
-  // ── 9. Check-in (office IP + GPS) ───────────────────────
+  // ── 9. Check-in (GPS from any location) ─────────────────
   // Reset today's check-in if exists by using unique test — may already be checked in
   const checkIn = await req('/api/hr/attendance/check-in', {
     method: 'POST',
@@ -319,14 +319,24 @@ async function main() {
   else if (checkOut.status === 400) pass('Check-out state guard', checkOut.json?.error || '400')
   else fail('Check-out', String(checkOut.status))
 
-  const badGps = await req('/api/hr/attendance/check-in', {
+  const missingGps = await req('/api/hr/attendance/check-in', {
     method: 'POST',
     cookie: sessions.manager,
-    body: { latitude: 0, longitude: 0, accuracy: 10 },
+    body: {},
   })
-  if (badGps.status === 403) pass('Far GPS rejected', '403')
-  else if (badGps.status === 400 && badGps.json?.error?.includes('Already')) pass('Manager check-in state', 'already in')
-  else fail('GPS rejection', `${badGps.status} ${badGps.json?.error || ''}`)
+  if (missingGps.status === 403) pass('Missing GPS rejected', '403')
+  else if (missingGps.status === 400 && missingGps.json?.error?.includes('Already')) pass('Manager check-in state', 'already in')
+  else fail('Missing GPS rejection', `${missingGps.status} ${missingGps.json?.error || ''}`)
+
+  const remoteGps = await req('/api/hr/attendance/check-in', {
+    method: 'POST',
+    cookie: sessions.manager,
+    body: { latitude: 28.2096, longitude: 83.9856, accuracy: 12 },
+  })
+  if (remoteGps.status === 200) pass('Remote GPS check-in allowed', remoteGps.json?.message || 'ok')
+  else if (remoteGps.status === 400 && remoteGps.json?.error?.includes('Already')) pass('Remote GPS already checked in', 'already in')
+  else if (remoteGps.status === 400 && remoteGps.json?.error?.includes('Attendance tracking starts')) pass('Remote GPS blocked before start date', 'Shrawan 1 guard')
+  else fail('Remote GPS check-in', `${remoteGps.status} ${remoteGps.json?.error || ''}`)
 
   // ── 10. Leave flow ────────────────────────────────────────
   console.log('\nLeave workflow')

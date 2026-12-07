@@ -39,14 +39,20 @@ export const metadata: Metadata = {
   creator: "Nepatronix Engineering Solutions",
   publisher: "Nepatronix Engineering Solutions",
   category: "Education",
+  manifest: '/manifest.webmanifest',
+  themeColor: '#C1121F',
+  appleWebApp: {
+    capable: true,
+    title: 'Nepatronix',
+    statusBarStyle: 'default',
+  },
   icons: {
     icon: [
-      { url: '/logo.png', type: 'image/png', sizes: '32x32' },
-      { url: '/logo.png', type: 'image/png', sizes: '192x192' },
-      { url: '/logo.png', type: 'image/png', sizes: '512x512' },
+      { url: '/icons/icon-192.png', type: 'image/png', sizes: '192x192' },
+      { url: '/icons/icon-512.png', type: 'image/png', sizes: '512x512' },
     ],
-    shortcut: '/logo.png',
-    apple: [{ url: '/logo.png', sizes: '180x180', type: 'image/png' }],
+    shortcut: '/icons/icon-192.png',
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
   openGraph: {
     title: "Nepatronix | IoT & Robotics Training in Nepal",

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getBestGpsReading } from '@/lib/hr/client-gps'
-import { departmentRequiresGps, attendanceActionRequiresLocation, ceoRemoteAttendanceAllowed } from '@/lib/hr/constants'
+import { AttendanceMapEmbed } from '@/app/attendance/components/AttendanceMap'
 
 type TodayAttendance = {
   status?: string
@@ -11,6 +11,10 @@ type TodayAttendance = {
   checkOut?: string
   lateMinutes?: number
   lateDeduction?: number
+  checkInLat?: number
+  checkInLng?: number
+  checkOutLat?: number
+  checkOutLng?: number
 }
 
 export default function HrDashboardPage() {
@@ -20,7 +24,6 @@ export default function HrDashboardPage() {
     role: string
     department: string
     position?: string
-    allowRemoteAttendance?: boolean
   } | null>(null)
   const [today, setToday] = useState<TodayAttendance | null>(null)
   const [settings, setSettings] = useState<{ startTime: string; endTime: string } | null>(null)
@@ -46,8 +49,14 @@ export default function HrDashboardPage() {
       })
   }, [])
 
-  async function getPosition() {
-    return getBestGpsReading()
+  async function gpsPayload() {
+    setMsg('Getting GPS location…')
+    const pos = await getBestGpsReading()
+    return {
+      latitude: pos.latitude,
+      longitude: pos.longitude,
+      accuracy: pos.accuracy,
+    }
   }
 
   async function checkIn() {
@@ -55,41 +64,7 @@ export default function HrDashboardPage() {
     setErr('')
     setMsg('')
     try {
-      const remoteOk = user
-        ? ceoRemoteAttendanceAllowed({
-            role: user.role,
-            department: user.department,
-            position: user.position,
-            allowRemoteAttendance: user.allowRemoteAttendance,
-          })
-        : false
-      const needsGps =
-        user &&
-        !remoteOk &&
-        attendanceActionRequiresLocation(
-          {
-            role: user.role,
-            department: user.department,
-            position: user.position,
-            allowRemoteAttendance: user.allowRemoteAttendance,
-          },
-          'check_in'
-        ) &&
-        departmentRequiresGps(user.department)
-      let payload: Record<string, number> = {}
-      if (needsGps) {
-        setMsg('Getting GPS location…')
-        const pos = await getPosition()
-        payload = {
-          latitude: pos.latitude,
-          longitude: pos.longitude,
-          accuracy: pos.accuracy,
-        }
-      } else if (remoteOk) {
-        setMsg('Checking in (remote allowed for CEO)…')
-      } else {
-        setMsg('Verifying office Wi‑Fi…')
-      }
+      const payload = await gpsPayload()
       const res = await fetch('/api/hr/attendance/check-in', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -99,7 +74,15 @@ export default function HrDashboardPage() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Check-in failed')
       setMsg(data.message || 'Checked in')
-      setToday((t) => ({ ...t, checkIn: data.checkIn, lateMinutes: data.lateMinutes, lateDeduction: data.lateDeduction, status: 'present' }))
+      setToday((t) => ({
+        ...t,
+        checkIn: data.checkIn,
+        lateMinutes: data.lateMinutes,
+        lateDeduction: data.lateDeduction,
+        status: 'present',
+        checkInLat: payload.latitude,
+        checkInLng: payload.longitude,
+      }))
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Check-in failed')
     } finally {
@@ -112,38 +95,7 @@ export default function HrDashboardPage() {
     setErr('')
     setMsg('')
     try {
-      const remoteOk = user
-        ? ceoRemoteAttendanceAllowed({
-            role: user.role,
-            department: user.department,
-            position: user.position,
-            allowRemoteAttendance: user.allowRemoteAttendance,
-          })
-        : false
-      const needsGps =
-        user &&
-        !remoteOk &&
-        attendanceActionRequiresLocation(
-          {
-            role: user.role,
-            department: user.department,
-            position: user.position,
-            allowRemoteAttendance: user.allowRemoteAttendance,
-          },
-          'check_out'
-        ) &&
-        departmentRequiresGps(user.department)
-      let payload: Record<string, number> = {}
-      if (needsGps) {
-        const pos = await getPosition()
-        payload = {
-          latitude: pos.latitude,
-          longitude: pos.longitude,
-          accuracy: pos.accuracy,
-        }
-      } else if (remoteOk) {
-        setMsg('Checking out (remote allowed for CEO)…')
-      }
+      const payload = await gpsPayload()
       const res = await fetch('/api/hr/attendance/check-out', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -153,7 +105,12 @@ export default function HrDashboardPage() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Check-out failed')
       setMsg('Checked out successfully')
-      setToday((t) => ({ ...t, checkOut: data.checkOut }))
+      setToday((t) => ({
+        ...t,
+        checkOut: data.checkOut,
+        checkOutLat: payload.latitude,
+        checkOutLng: payload.longitude,
+      }))
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Check-out failed')
     } finally {
@@ -193,7 +150,12 @@ export default function HrDashboardPage() {
             <p className="font-semibold text-red-600">NPR {today?.lateDeduction ?? 0}</p>
           </div>
         </div>
-        <p className="text-xs text-slate-500">Check-in requires office WiFi IP and GPS within office radius.</p>
+        <p className="text-xs text-slate-500">
+          Check-in works from any location. Allow GPS so your pin is saved on Google Maps.
+        </p>
+        {today?.checkInLat != null && today?.checkInLng != null ? (
+          <AttendanceMapEmbed lat={today.checkInLat} lng={today.checkInLng} title="Check-in location" />
+        ) : null}
         <div className="flex flex-wrap gap-3">
           <button type="button" className="hr-btn" disabled={!canCheckIn || !!busy} onClick={checkIn}>
             {busy === 'in' ? 'Checking in…' : 'Check in'}

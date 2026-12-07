@@ -13,10 +13,12 @@ export function ImageField({
   value,
   onChange,
   withCaption = false,
+  onBusy,
 }: {
   value?: ImageValue
   onChange: (v: ImageValue | undefined) => void
   withCaption?: boolean
+  onBusy?: (busy: boolean) => void
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -25,6 +27,7 @@ export function ImageField({
     const f = e.target.files?.[0]
     if (!f) return
     setBusy(true)
+    onBusy?.(true)
     setError('')
     try {
       const { url } = await adminUpload(f)
@@ -33,6 +36,7 @@ export function ImageField({
       setError(err instanceof Error ? err.message : 'Upload failed')
     } finally {
       setBusy(false)
+      onBusy?.(false)
       e.target.value = ''
     }
   }
@@ -43,7 +47,7 @@ export function ImageField({
         <div className="w-24 h-24 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
           {value?.url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={value.url} alt={value.alt || ''} className="w-full h-full object-cover" />
+            <img key={value.url} src={value.url} alt={value.alt || ''} className="w-full h-full object-contain bg-white" />
           ) : (
             <span className="text-slate-400 text-xs">No image</span>
           )}
@@ -84,9 +88,11 @@ export function ImageField({
 export function ImagesField({
   value = [],
   onChange,
+  onBusy,
 }: {
   value?: ImageValue[]
   onChange: (v: ImageValue[]) => void
+  onBusy?: (busy: boolean) => void
 }) {
   return (
     <div className="space-y-3">
@@ -96,6 +102,7 @@ export function ImagesField({
             <ImageField
               value={img}
               withCaption
+              onBusy={onBusy}
               onChange={(v) => {
                 const next = [...value]
                 if (v === undefined) next.splice(i, 1)

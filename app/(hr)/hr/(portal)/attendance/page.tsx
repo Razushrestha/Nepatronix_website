@@ -1,10 +1,21 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { AttendanceMapLink } from '@/app/attendance/components/AttendanceMap'
 
 export default function HrAttendancePage() {
   const [data, setData] = useState<{
-    records: { date: string; status: string; checkIn?: string; lateMinutes?: number; lateDeduction?: number }[]
+    records: {
+      date: string
+      status: string
+      checkIn?: string
+      lateMinutes?: number
+      lateDeduction?: number
+      checkInLat?: number
+      checkInLng?: number
+      checkOutLat?: number
+      checkOutLng?: number
+    }[]
     summary: { present: number; lateMinutes: number; lateDeduction: number; absent: number }
   } | null>(null)
 
@@ -39,6 +50,7 @@ export default function HrAttendancePage() {
               <th className="pb-2 pr-4">Date</th>
               <th className="pb-2 pr-4">Status</th>
               <th className="pb-2 pr-4">Check in</th>
+              <th className="pb-2 pr-4">Map</th>
               <th className="pb-2 pr-4">Late</th>
               <th className="pb-2">Deduction</th>
             </tr>
@@ -49,6 +61,15 @@ export default function HrAttendancePage() {
                 <td className="py-2 pr-4">{r.date}</td>
                 <td className="py-2 pr-4 capitalize">{r.status}</td>
                 <td className="py-2 pr-4">{r.checkIn ? new Date(r.checkIn).toLocaleTimeString() : '—'}</td>
+                <td className="py-2 pr-4">
+                  <AttendanceMapLink lat={r.checkInLat} lng={r.checkInLng} label="In" />
+                  {r.checkOutLat != null ? (
+                    <>
+                      {' · '}
+                      <AttendanceMapLink lat={r.checkOutLat} lng={r.checkOutLng} label="Out" />
+                    </>
+                  ) : null}
+                </td>
                 <td className="py-2 pr-4">{r.lateMinutes || 0} min</td>
                 <td className="py-2">NPR {r.lateDeduction || 0}</td>
               </tr>

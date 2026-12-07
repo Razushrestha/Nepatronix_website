@@ -7,6 +7,7 @@ import { requireRole } from '@/lib/auth'
 import { hashPassword } from '@/lib/auth'
 import { postLinkToFacebook, isFacebookConfigured } from '@/lib/facebook'
 import { prepareShopProductBody } from '@/lib/shop/prepare-product'
+import { persistShopImages } from '@/lib/shop/persist-image'
 
 async function maybeShareToFacebook(post: {
   _id: unknown
@@ -122,6 +123,7 @@ export async function POST(
 
   if (collection === 'shopproducts') {
     prepareShopProductBody(body)
+    await persistShopImages(body)
   }
 
   const created = await Model.create(body)

@@ -380,7 +380,7 @@ async function main() {
 
   console.log('\nHR portal: http://localhost:3000/hr/login')
   console.log('Attendance: http://localhost:3000/attendance')
-  console.log('STEM Innovation Nepal tutors: Sat off + 1 chosen weekday · office Wi‑Fi only')
+  console.log('STEM Innovation Nepal tutors: Sat off + 1 chosen weekday · GPS from any location')
   await mongoose.disconnect()
 }
 

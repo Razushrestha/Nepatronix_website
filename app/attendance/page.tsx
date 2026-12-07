@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { HR_DEPARTMENTS, departmentRequiresGps, attendanceActionRequiresLocation, ceoRemoteAttendanceAllowed } from '@/lib/hr/constants'
+import { HR_DEPARTMENTS } from '@/lib/hr/constants'
 import { Icon } from '@/app/(admin)/components/icons'
 import { getBestGpsReading } from '@/lib/hr/client-gps'
 import AttendanceSidebar, { type AttendanceView } from './components/AttendanceSidebar'
+import { AttendanceMapEmbed, AttendanceMapLink } from './components/AttendanceMap'
 import ProfileForm from './components/ProfileForm'
 import TaskModule from '@/app/(admin)/components/tasks/TaskModule'
 
@@ -26,8 +27,23 @@ type AttendanceData = {
     checkOut?: string
     lateMinutes?: number
     lateDeduction?: number
+    checkInLat?: number
+    checkInLng?: number
+    checkOutLat?: number
+    checkOutLng?: number
   } | null
-  records: { date: string; status: string; checkIn?: string; checkOut?: string; lateMinutes?: number; lateDeduction?: number }[]
+  records: {
+    date: string
+    status: string
+    checkIn?: string
+    checkOut?: string
+    lateMinutes?: number
+    lateDeduction?: number
+    checkInLat?: number
+    checkInLng?: number
+    checkOutLat?: number
+    checkOutLng?: number
+  }[]
   summary: { present: number; lateMinutes: number; lateDeduction: number; absent: number }
   attendanceStartDate?: string
   attendanceStartLabel?: string
@@ -104,12 +120,12 @@ function LoginForm({ onSuccess }: { onSuccess: () => void }) {
           </div>
           <h1 className="text-3xl font-bold leading-tight">Nepatronix Staff Attendance</h1>
           <p className="text-white/80 mt-4 max-w-md text-sm leading-relaxed">
-            Sign in from the office network to check in and out. Use your work email and password provided by HR.
+            Sign in with your work email and password. Check in from any location — GPS is saved on Google Maps.
           </p>
         </div>
         <ul className="relative space-y-3 text-sm text-white/90">
-          <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-white" /> Office Wi‑Fi required</li>
-          <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-white" /> GPS for Nepatronix &amp; Metatronix (not STEM Innovation Nepal)</li>
+          <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-white" /> Check in from any location</li>
+          <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-white" /> GPS pin saved on Google Maps</li>
           <li className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-white" /> Mon–Fri · 10:00 AM – 6:00 PM</li>
         </ul>
       </div>
@@ -292,36 +308,8 @@ function EmployeePortal({ user, onLogout }: { user: User; onLogout: () => void }
     setMsg('')
     setErr('')
     try {
-      const remoteOk = user
-        ? ceoRemoteAttendanceAllowed({
-            role: user.role,
-            department: user.department,
-            position: user.position,
-            allowRemoteAttendance: user.allowRemoteAttendance,
-          })
-        : false
-      const needsGps =
-        user &&
-        !remoteOk &&
-        attendanceActionRequiresLocation(
-          {
-            role: user.role,
-            department: user.department,
-            position: user.position,
-            allowRemoteAttendance: user.allowRemoteAttendance,
-          },
-          action === 'in' ? 'check_in' : 'check_out'
-        ) &&
-        departmentRequiresGps(user.department)
-      let payload: Record<string, number> = {}
-      if (needsGps) {
-        setMsg('Locating you — please allow GPS and wait a few seconds…')
-        payload = await getBestGpsReading()
-      } else if (remoteOk) {
-        setMsg(action === 'in' ? 'Checking in (remote allowed for CEO)…' : 'Checking out (remote allowed for CEO)…')
-      } else if (action === 'in') {
-        setMsg('Verifying office Wi‑Fi…')
-      }
+      setMsg('Locating you — please allow GPS and wait a few seconds…')
+      const payload = await getBestGpsReading()
       const res = await fetch(`/api/hr/attendance/check-${action === 'in' ? 'in' : 'out'}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -531,8 +519,25 @@ function EmployeePortal({ user, onLogout }: { user: User; onLogout: () => void }
                 </div>
 
                 <p className="relative text-xs text-slate-400 mt-4">
-                  Enable location and wait a few seconds for GPS. Nepatronix staff must be within 150m of the office. STEM Innovation Nepal uses office Wi‑Fi only.
+                  Allow location access. You can check in from anywhere; your GPS pin is saved on Google Maps.
                 </p>
+                {(today?.checkInLat != null && today?.checkInLng != null) ||
+                (today?.checkOutLat != null && today?.checkOutLng != null) ? (
+                  <div className="relative mt-4 grid gap-3 sm:grid-cols-2">
+                    {today?.checkInLat != null && today?.checkInLng != null ? (
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase text-slate-400 mb-1">Check-in map</p>
+                        <AttendanceMapEmbed lat={today.checkInLat} lng={today.checkInLng} title="Check-in location" />
+                      </div>
+                    ) : null}
+                    {today?.checkOutLat != null && today?.checkOutLng != null ? (
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase text-slate-400 mb-1">Check-out map</p>
+                        <AttendanceMapEmbed lat={today.checkOutLat} lng={today.checkOutLng} title="Check-out location" />
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
 
               {msg && <Alert type={msg.includes('Locating') ? 'info' : 'success'}>{msg}</Alert>}
@@ -576,6 +581,7 @@ function EmployeePortal({ user, onLogout }: { user: User; onLogout: () => void }
                         <th className="pb-3 pr-4 font-semibold">Status</th>
                         <th className="pb-3 pr-4 font-semibold">In</th>
                         <th className="pb-3 pr-4 font-semibold">Out</th>
+                        <th className="pb-3 pr-4 font-semibold">Map</th>
                         <th className="pb-3 font-semibold">Late</th>
                       </tr>
                     </thead>
@@ -590,6 +596,15 @@ function EmployeePortal({ user, onLogout }: { user: User; onLogout: () => void }
                           </td>
                           <td className="py-3 pr-4 tabular-nums">{r.checkIn ? new Date(r.checkIn).toLocaleTimeString() : '—'}</td>
                           <td className="py-3 pr-4 tabular-nums">{r.checkOut ? new Date(r.checkOut).toLocaleTimeString() : '—'}</td>
+                          <td className="py-3 pr-4">
+                            <AttendanceMapLink lat={r.checkInLat} lng={r.checkInLng} label="In" />
+                            {r.checkOutLat != null ? (
+                              <>
+                                {' · '}
+                                <AttendanceMapLink lat={r.checkOutLat} lng={r.checkOutLng} label="Out" />
+                              </>
+                            ) : null}
+                          </td>
                           <td className="py-3 tabular-nums">{r.lateMinutes || 0} min</td>
                         </tr>
                       ))}

@@ -17,38 +17,13 @@ import {
   scheduledHoursForType,
   toEmployeeSchedule,
 } from '@/lib/hr/attendance-utils'
-import { getClientIpFromHeaders, validateAttendanceLocation } from '@/lib/hr/geo'
-import { ceoRemoteAttendanceAllowed, departmentRequiresGps } from '@/lib/hr/constants'
-import { getEffectiveAllowedIps, getEffectiveOfficeCoords, getEffectiveAttendanceStartDate, formatAttendanceStartLabel } from '@/lib/hr/service'
+import { distanceMeters, getClientIpFromHeaders, requireGpsCoordinates } from '@/lib/hr/geo'
+import { getEffectiveOfficeCoords, getEffectiveAttendanceStartDate, formatAttendanceStartLabel } from '@/lib/hr/service'
 
 export const runtime = 'nodejs'
 
 function getRequestIp(req: NextRequest): string {
   return getClientIpFromHeaders(req.headers)
-}
-
-async function validateLocation(
-  req: NextRequest,
-  department: string,
-  lat: number | undefined,
-  lng: number | undefined,
-  accuracy?: number
-): Promise<{ ok: boolean; error?: string }> {
-  const settings = await getOfficeSettings()
-  const office = getEffectiveOfficeCoords(settings)
-  const requireGps = departmentRequiresGps(department)
-  const result = validateAttendanceLocation({
-    clientIp: getRequestIp(req),
-    allowedIps: getEffectiveAllowedIps(settings),
-    latitude: lat ?? NaN,
-    longitude: lng ?? NaN,
-    accuracy,
-    officeLat: office.latitude,
-    officeLng: office.longitude,
-    radiusMeters: office.radiusMeters,
-    requireGps,
-  })
-  return result.ok ? { ok: true } : { ok: false, error: result.error }
 }
 
 export async function POST(req: NextRequest) {
@@ -65,17 +40,8 @@ export async function POST(req: NextRequest) {
     const emp = await HrEmployee.findById(session.id).lean()
     if (!emp) return NextResponse.json({ error: 'Employee not found' }, { status: 404 })
 
-    if (
-      !ceoRemoteAttendanceAllowed({
-        role: emp.role,
-        department: emp.department,
-        position: emp.position,
-        allowRemoteAttendance: emp.allowRemoteAttendance,
-      })
-    ) {
-      const loc = await validateLocation(req, emp.department, lat, lng, accuracy)
-      if (!loc.ok) return NextResponse.json({ error: loc.error }, { status: 403 })
-    }
+    const loc = requireGpsCoordinates(lat, lng)
+    if (!loc.ok) return NextResponse.json({ error: loc.error }, { status: 403 })
 
     const now = new Date()
     const today = dateKey(now)
@@ -136,6 +102,7 @@ export async function POST(req: NextRequest) {
     const lateDeduction = calcLateDeduction(lateMinutes, emp.monthlyPay, workingDays, hours)
 
     const ip = getRequestIp(req)
+    const office = getEffectiveOfficeCoords(settings)
     const payload = {
       employeeId: emp._id,
       department: emp.department,
@@ -150,6 +117,10 @@ export async function POST(req: NextRequest) {
       checkInLat: lat,
       checkInLng: lng,
       checkInAccuracy: accuracy,
+      checkInDistanceM:
+        lat != null && lng != null
+          ? Math.round(distanceMeters(lat, lng, office.latitude, office.longitude))
+          : undefined,
     }
 
     if (record) {

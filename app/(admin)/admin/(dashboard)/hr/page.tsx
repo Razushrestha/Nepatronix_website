@@ -89,7 +89,7 @@ const MODULES = [
   {
     href: '/admin/hr/settings',
     title: 'Office Settings',
-    desc: 'Hours, GPS & Wi‑Fi rules',
+    desc: 'Hours & office map pin',
     icon: 'settings',
     gradient: 'from-amber-500 to-orange-600',
     light: 'from-amber-50 to-orange-50 border-amber-200/60',

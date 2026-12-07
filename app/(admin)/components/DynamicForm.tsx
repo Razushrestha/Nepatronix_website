@@ -39,7 +39,9 @@ export default function DynamicForm({
   const router = useRouter()
   const [data, setData] = useState<AnyObj>(initial || {})
   const [saving, setSaving] = useState(false)
+  const [uploads, setUploads] = useState(0)
   const [error, setError] = useState('')
+  const onUploadBusy = (busy: boolean) => setUploads((n) => Math.max(0, n + (busy ? 1 : -1)))
 
   function set(name: string, value: unknown) {
     setData((d) => {
@@ -67,6 +69,7 @@ export default function DynamicForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (uploads > 0) return
     setSaving(true)
     setError('')
     try {
@@ -181,9 +184,9 @@ export default function DynamicForm({
       case 'datetime':
         return <input type="datetime-local" value={toDatetimeLocal(rawVal)} onChange={(e) => change(e.target.value ? new Date(e.target.value).toISOString() : undefined)} className={inputCls} />
       case 'image':
-        return <ImageField value={rawVal as never} onChange={(v) => change(v)} />
+        return <ImageField value={rawVal as never} onBusy={onUploadBusy} onChange={(v) => change(v === undefined ? null : v)} />
       case 'images':
-        return <ImagesField value={(rawVal as never) || []} onChange={(v) => change(v)} />
+        return <ImagesField value={(rawVal as never) || []} onBusy={onUploadBusy} onChange={(v) => change(v)} />
       case 'file':
         return <FileField value={rawVal as never} accept={f.fileAccept} onChange={(v) => change(v)} />
       case 'tags':
@@ -231,10 +234,10 @@ export default function DynamicForm({
       <div className="flex items-center gap-3 pt-2 border-t border-slate-200">
         <button
           type="submit"
-          disabled={saving}
+          disabled={saving || uploads > 0}
           className="bg-[#C1121F] hover:bg-[#a00f1a] text-white font-semibold px-5 py-2.5 rounded-lg transition-colors disabled:opacity-60"
         >
-          {saving ? 'Saving…' : config.singleton ? 'Save changes' : mode === 'new' ? 'Create' : 'Save changes'}
+          {uploads > 0 ? 'Uploading image…' : saving ? 'Saving…' : config.singleton ? 'Save changes' : mode === 'new' ? 'Create' : 'Save changes'}
         </button>
         {!config.singleton && (
           <button type="button" onClick={() => router.push(`/admin/c/${config.slug}`)} className="text-slate-500 hover:text-slate-900 px-4 py-2.5 text-sm">

@@ -19,6 +19,7 @@ export type PublicProduct = {
   imageUrl: string
   frontImageUrl: string
   backImageUrl: string
+  imageVersion: string
   images: { url: string; alt?: string }[]
 }
 
@@ -37,6 +38,11 @@ function mapProduct(doc: Record<string, unknown>): PublicProduct {
   const back = asImage(doc.backImage) || (listed[1]?.url !== front?.url ? listed[1] : undefined)
   const images = [front, back].filter((i): i is { url: string; alt?: string } => Boolean(i?.url))
   const imageUrl = front?.url || '/shop-placeholder.svg'
+  const updated = doc.updatedAt ? new Date(String(doc.updatedAt)).getTime() : 0
+  const withVersion = (url: string) => {
+    if (!url || url.startsWith('data:') || url.includes('?')) return url
+    return updated ? `${url}?v=${updated}` : url
+  }
   return {
     sku: String(doc.sku || ''),
     name: String(doc.name || ''),
@@ -51,10 +57,11 @@ function mapProduct(doc: Record<string, unknown>): PublicProduct {
     unit: String(doc.unit || 'piece'),
     datasheetUrl: String(doc.datasheetUrl || ''),
     featured: Boolean(doc.featured),
-    imageUrl,
-    frontImageUrl: imageUrl,
-    backImageUrl: back?.url || '',
-    images,
+    imageUrl: withVersion(imageUrl),
+    frontImageUrl: withVersion(imageUrl),
+    backImageUrl: back?.url ? withVersion(back.url) : '',
+    imageVersion: updated ? String(updated) : '',
+    images: images.map((img) => ({ ...img, url: withVersion(img.url) })),
   }
 }
 

@@ -25,6 +25,7 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function ShopPage({
   searchParams,
@@ -59,6 +60,9 @@ export default async function ShopPage({
             </h1>
             <p className="mx-auto max-w-2xl text-lg leading-relaxed text-slate-400">
               Boards, sensors, and lab kits for students, teachers, and schools. Checkout emails a payment QR to your inbox.
+            </p>
+            <p className="mx-auto mt-4 max-w-2xl text-base font-medium text-white">
+              You can order online only. Delivery time: 2 days.
             </p>
           </div>
         </div>

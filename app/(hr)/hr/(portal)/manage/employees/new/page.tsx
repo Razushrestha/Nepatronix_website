@@ -133,7 +133,7 @@ export default function HrNewEmployeePage() {
             <span>
               <span className="block text-sm font-medium text-slate-900">Allow remote attendance</span>
               <span className="block text-xs text-slate-500 mt-0.5">
-                Check in / out from any location (no office GPS or Wi‑Fi). Use for the CEO.
+                Everyone can already check in from any location. GPS is still recorded on Google Maps.
               </span>
             </span>
           </label>
