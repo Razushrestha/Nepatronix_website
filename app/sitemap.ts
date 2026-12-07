@@ -8,6 +8,7 @@ import {
   CourseVideo,
   Gallery,
   Post,
+  ShopProduct,
 } from "@/lib/models";
 import { blogPostImageUrl } from "@/lib/blog/queries";
 import { fetchCoursesOrdered } from "@/lib/course-list-order";
@@ -73,10 +74,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let courses: { _id: unknown; updatedAt?: Date | string }[] = [];
   let coursePdfs: { courseId?: number; updatedAt?: Date | string }[] = [];
   let courseVideos: { courseId?: number; updatedAt?: Date | string }[] = [];
+  let shopProducts: { slug?: string; updatedAt?: Date | string }[] = [];
 
   try {
     await connectToDatabase();
-    const [postDocs, courseDocs, pdfDocs, videoDocs, galleryDoc] = await Promise.all([
+    const [postDocs, courseDocs, pdfDocs, videoDocs, galleryDoc, shopDocs] = await Promise.all([
       Post.find({ slug: { $exists: true, $ne: "" } })
         .sort({ publishedAt: -1, updatedAt: -1 })
         .select("slug mainImage publishedAt updatedAt")
@@ -85,6 +87,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       CoursePdf.find({ isPublished: true }).select("courseId updatedAt").lean(),
       CourseVideo.find({ isPublished: true }).select("courseId updatedAt").lean(),
       Gallery.findOne().sort({ updatedAt: -1 }).select("updatedAt").lean(),
+      ShopProduct.find({ status: "published", slug: { $exists: true, $ne: "" } })
+        .select("slug updatedAt")
+        .lean(),
     ]);
 
     posts = postDocs;
@@ -97,6 +102,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     galleryTouch = galleryDoc?.updatedAt
       ? new Date(galleryDoc.updatedAt).toISOString()
       : null;
+    shopProducts = shopDocs as { slug?: string; updatedAt?: Date | string }[];
   } catch {
     // Static routes only if MongoDB is unreachable
   }
@@ -110,6 +116,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/verify-certificate`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.52 },
     { url: `${baseUrl}/partners`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.7 },
     { url: `${baseUrl}/teams`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.65 },
+    { url: `${baseUrl}/shop`, lastModified: new Date(), changeFrequency: "daily", priority: 0.82 },
     { url: `${baseUrl}/contact`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.55 },
     {
       url: `${baseUrl}/image`,
@@ -120,6 +127,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   for (const p of staticPages) putEntry(map, p);
+
+  for (const product of shopProducts) {
+    const slug = typeof product.slug === "string" ? product.slug.trim() : "";
+    if (!slug) continue;
+    putEntry(map, {
+      url: `${baseUrl}/shop/${slug}`,
+      lastModified: product.updatedAt ? new Date(product.updatedAt) : new Date(),
+      changeFrequency: "weekly",
+      priority: 0.64,
+    });
+  }
 
   const highPriorityServiceIds = new Set([
     "stem-education",

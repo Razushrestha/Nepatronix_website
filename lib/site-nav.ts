@@ -10,6 +10,7 @@ export const MAIN_NAV_LINKS: SiteNavLink[] = [
   { href: "/partners", label: "About Us" },
   { href: "/teams", label: "Teams" },
   { href: "/services", label: "Services", hasDropdown: true },
+  { href: "/shop", label: "Shop" },
   { href: "/blog", label: "Blog" },
   { href: "/image", label: "Images" },
   { href: "/contact", label: "Contact" },

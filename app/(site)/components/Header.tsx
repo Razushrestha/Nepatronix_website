@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 
 import { MAIN_NAV_LINKS, SERVICES_NAV_LINKS } from "@/lib/site-nav";
+import { useShopCart } from "@/lib/shop/cart";
 
 export function Header() {
   const [isOpen, setIsOpen] = useState(false);
@@ -174,6 +175,7 @@ export function Header() {
 
           {/* Desktop CTA */}
           <div className="hidden items-center gap-3 md:flex">
+            <CartLink />
             <Link
               href="/contact"
               className="inline-flex items-center gap-2 rounded-md bg-[#C1121F] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#A30F19] hover:shadow-md hover:shadow-red-900/10"
@@ -306,6 +308,15 @@ export function Header() {
                 </li>
               )
             )}
+            <li className="w-full">
+              <Link
+                href="/shop/cart"
+                className="block rounded-lg px-4 py-3 text-center text-sm font-medium text-[#020617] hover:bg-slate-50"
+                onClick={() => setIsOpen(false)}
+              >
+                Cart
+              </Link>
+            </li>
             <li className="pt-2">
               <Link
                 href="/contact"
@@ -322,5 +333,25 @@ export function Header() {
       {/* Spacer so page content doesn't hide under the fixed header */}
       <div aria-hidden className="h-20" />
     </>
+  );
+}
+
+function CartLink() {
+  const { count } = useShopCart();
+  return (
+    <Link
+      href="/shop/cart"
+      className="relative inline-flex items-center rounded-md px-3 py-2 text-sm font-medium text-[#020617] hover:text-[#C1121F]"
+      aria-label="Shopping cart"
+    >
+      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l-1 11H6L5 9z" />
+      </svg>
+      {count > 0 ? (
+        <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C1121F] px-1 text-[10px] font-bold text-white">
+          {count}
+        </span>
+      ) : null}
+    </Link>
   );
 }

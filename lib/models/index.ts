@@ -487,6 +487,68 @@ const VisitSchema = new Schema(
 )
 export const Visit = makeModel('Visit', VisitSchema)
 
+/* ───────────────────────── Shop products ─────────────────────── */
+const ShopProductSchema = new Schema(
+  {
+    sku: { type: String, required: true, unique: true, trim: true, uppercase: true },
+    name: { type: String, required: true, trim: true },
+    slug: { type: String, required: true, unique: true, index: true },
+    category: {
+      type: String,
+      enum: ['boards', 'sensors', 'modules', 'motors', 'kits', 'tools', 'cables', 'other'],
+      default: 'other',
+    },
+    shortDescription: { type: String, default: '' },
+    description: { type: String, default: '' },
+    specifications: { type: String, default: '' },
+    priceNpr: { type: Number, required: true, min: 0 },
+    compareAtPriceNpr: { type: Number, min: 0 },
+    stock: { type: Number, default: 0, min: 0 },
+    lowStockAlert: { type: Number, default: 5 },
+    unit: { type: String, default: 'piece' },
+    frontImage: { type: ImageSchema, default: undefined },
+    backImage: { type: ImageSchema, default: undefined },
+    images: { type: [ImageSchema], default: [] },
+    datasheetUrl: { type: String, default: '' },
+    featured: { type: Boolean, default: false },
+    status: { type: String, enum: ['draft', 'published', 'archived'], default: 'draft' },
+  },
+  { timestamps: true }
+)
+export const ShopProduct = makeModel('ShopProduct', ShopProductSchema)
+
+/* ───────────────────────── Shop orders ───────────────────────── */
+const ShopOrderItemSchema = new Schema(
+  {
+    sku: String,
+    name: String,
+    qty: Number,
+    priceNpr: Number,
+  },
+  { _id: false }
+)
+const ShopOrderSchema = new Schema(
+  {
+    orderId: { type: String, required: true, unique: true, index: true },
+    email: { type: String, required: true, lowercase: true, trim: true },
+    name: { type: String, required: true, trim: true },
+    phone: { type: String, default: '' },
+    notes: { type: String, default: '' },
+    fulfillment: { type: String, enum: ['pickup', 'delivery'], default: 'pickup' },
+    items: { type: [ShopOrderItemSchema], default: [] },
+    totalNpr: { type: Number, required: true, min: 0 },
+    status: {
+      type: String,
+      enum: ['pending_payment', 'paid', 'packed', 'picked_up', 'delivered', 'cancelled'],
+      default: 'pending_payment',
+    },
+    resendId: { type: String, default: '' },
+    emailError: { type: String, default: '' },
+  },
+  { timestamps: true }
+)
+export const ShopOrder = makeModel('ShopOrder', ShopOrderSchema)
+
 export const modelsMap = {
   AdminUser,
   Enrollment,
@@ -508,6 +570,8 @@ export const modelsMap = {
   Subscriber,
   Footer,
   ContactPage,
+  ShopProduct,
+  ShopOrder,
 }
 
 export default mongoose

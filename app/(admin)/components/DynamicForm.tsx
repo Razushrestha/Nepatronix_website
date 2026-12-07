@@ -7,6 +7,7 @@ import RichTextEditor from './RichTextEditor'
 import SeoPanel from './SeoPanel'
 import { portableTextToHtml } from '@/lib/portable-text'
 import { adminInput } from './ui'
+import { humanizeSku, slugifyShop } from '@/lib/shop/constants'
 
 type AnyObj = Record<string, unknown>
 
@@ -41,7 +42,24 @@ export default function DynamicForm({
   const [error, setError] = useState('')
 
   function set(name: string, value: unknown) {
-    setData((d) => ({ ...d, [name]: value }))
+    setData((d) => {
+      const next: AnyObj = { ...d, [name]: value }
+      if (config.slug === 'shopproducts') {
+        if (name === 'name') {
+          const prevAuto = slugifyShop(String(d.name || ''))
+          if (!d.slug || d.slug === prevAuto) next.slug = slugifyShop(String(value || ''))
+        }
+        if (name === 'sku' && !String(d.name || '').trim()) {
+          const autoName = humanizeSku(String(value || ''))
+          if (autoName) {
+            next.name = autoName
+            const prevAuto = slugifyShop(String(d.name || ''))
+            if (!d.slug || d.slug === prevAuto) next.slug = slugifyShop(autoName)
+          }
+        }
+      }
+      return next
+    })
   }
   function setNested(parent: string, name: string, value: unknown) {
     setData((d) => ({ ...d, [parent]: { ...((d[parent] as AnyObj) || {}), [name]: value } }))

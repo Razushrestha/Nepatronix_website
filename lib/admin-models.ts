@@ -26,6 +26,8 @@ import {
   Subscriber,
   Footer,
   ContactPage,
+  ShopProduct,
+  ShopOrder,
 } from './models'
 
 export const modelBySlug: Record<string, Model<unknown>> = {
@@ -54,6 +56,8 @@ export const modelBySlug: Record<string, Model<unknown>> = {
   footer: Footer as unknown as Model<unknown>,
   contactpage: ContactPage as unknown as Model<unknown>,
   adminusers: AdminUser as unknown as Model<unknown>,
+  shopproducts: ShopProduct as unknown as Model<unknown>,
+  shoporders: ShopOrder as unknown as Model<unknown>,
 }
 
 export function getModel(slug: string): Model<unknown> | undefined {

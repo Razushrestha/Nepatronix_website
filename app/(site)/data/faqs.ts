@@ -109,6 +109,24 @@ export const APPLY_CERT_FAQS: FaqQA[] = [
   },
 ]
 
+export const SHOP_FAQS: FaqQA[] = [
+  {
+    question: 'How do I pay for Shop orders?',
+    answer:
+      'Place the order with your email. Nepatronix sends a payment QR plus the component list and prices to that inbox. Include the order ID in the payment remarks, then reply with a screenshot. Pickup is at Kupondole, Lalitpur unless you requested delivery.',
+  },
+  {
+    question: 'Can schools order kits in bulk?',
+    answer:
+      'Yes. Add items to the cart or email info@nepatronix.org with SKUs and quantities. Institutional orders can be invoiced separately.',
+  },
+  {
+    question: 'Are components original or compatible?',
+    answer:
+      'Each product page and SKU description states the variant. Contact us before ordering if you need a specific manufacturer for a lab specification.',
+  },
+]
+
 export const VERIFY_CERT_FAQS: FaqQA[] = [
   {
     question: 'How do I verify a Nepatronix certificate?',

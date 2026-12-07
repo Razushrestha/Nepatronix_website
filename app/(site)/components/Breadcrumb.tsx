@@ -11,6 +11,9 @@ const SITE_URL = 'https://nepatronix.org';
  * rather than raw slug text (e.g. "Partners").
  */
 const LABEL_MAP: Record<string, string> = {
+  shop: 'Shop',
+  cart: 'Cart',
+  checkout: 'Checkout',
   services: 'Services',
   blog: 'Blog & Insights',
   partners: 'Partners & About Us',

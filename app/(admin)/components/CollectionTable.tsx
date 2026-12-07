@@ -84,6 +84,27 @@ export default function CollectionTable({ config }: { config: CollectionConfig }
           <p className={`${adminSubtext} mt-0.5`}>{data?.total ?? 0} total</p>
         </div>
         <div className="flex items-center gap-2">
+          {config.slug === 'shopproducts' && (
+            <Link href="/admin/shop/import" className="px-3 py-2 text-sm rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors">
+              Import CSV / Excel
+            </Link>
+          )}
+          {config.slug === 'shoporders' && selected.size > 0 && (
+            <button
+              type="button"
+              onClick={async () => {
+                await fetch('/api/admin/shop/orders/resend', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ ids: [...selected] }),
+                })
+                mutate()
+              }}
+              className="px-3 py-2 text-sm rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
+            >
+              Resend QR email
+            </button>
+          )}
           <button onClick={exportCsv} className="px-3 py-2 text-sm rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors">
             Export CSV
           </button>

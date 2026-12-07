@@ -1,0 +1,103 @@
+import { connectToDatabase } from '@/lib/mongodb'
+import { ShopOrder, ShopProduct } from '@/lib/models'
+import { SHOP_CATEGORIES, type ShopCategory } from '@/lib/shop/constants'
+
+export type PublicProduct = {
+  sku: string
+  name: string
+  slug: string
+  category: ShopCategory | string
+  shortDescription: string
+  description: string
+  specifications: string
+  priceNpr: number
+  compareAtPriceNpr?: number
+  stock: number
+  unit: string
+  datasheetUrl: string
+  featured: boolean
+  imageUrl: string
+  frontImageUrl: string
+  backImageUrl: string
+  images: { url: string; alt?: string }[]
+}
+
+function asImage(value: unknown): { url: string; alt?: string } | null {
+  if (!value || typeof value !== 'object') return null
+  const img = value as { url?: string; alt?: string }
+  if (!img.url) return null
+  return { url: String(img.url), alt: img.alt }
+}
+
+function mapProduct(doc: Record<string, unknown>): PublicProduct {
+  const listed = Array.isArray(doc.images)
+    ? (doc.images as unknown[]).map(asImage).filter((i): i is { url: string; alt?: string } => Boolean(i))
+    : []
+  const front = asImage(doc.frontImage) || listed[0]
+  const back = asImage(doc.backImage) || (listed[1]?.url !== front?.url ? listed[1] : undefined)
+  const images = [front, back].filter((i): i is { url: string; alt?: string } => Boolean(i?.url))
+  const imageUrl = front?.url || '/shop-placeholder.svg'
+  return {
+    sku: String(doc.sku || ''),
+    name: String(doc.name || ''),
+    slug: String(doc.slug || ''),
+    category: String(doc.category || 'other'),
+    shortDescription: String(doc.shortDescription || ''),
+    description: String(doc.description || ''),
+    specifications: String(doc.specifications || ''),
+    priceNpr: Number(doc.priceNpr) || 0,
+    compareAtPriceNpr: doc.compareAtPriceNpr != null ? Number(doc.compareAtPriceNpr) : undefined,
+    stock: Number(doc.stock) || 0,
+    unit: String(doc.unit || 'piece'),
+    datasheetUrl: String(doc.datasheetUrl || ''),
+    featured: Boolean(doc.featured),
+    imageUrl,
+    frontImageUrl: imageUrl,
+    backImageUrl: back?.url || '',
+    images,
+  }
+}
+
+export async function listPublishedProducts(category?: string, q?: string) {
+  await connectToDatabase()
+  const filter: Record<string, unknown> = { status: 'published' }
+  if (category && SHOP_CATEGORIES.some((c) => c.value === category)) {
+    filter.category = category
+  }
+  const query = (q || '').trim()
+  if (query) {
+    const rx = { $regex: query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' }
+    filter.$or = [{ name: rx }, { sku: rx }, { shortDescription: rx }]
+  }
+  const docs = await ShopProduct.find(filter).sort({ featured: -1, name: 1 }).lean()
+  return (docs as Record<string, unknown>[]).map(mapProduct)
+}
+
+export async function getPublishedProduct(slug: string) {
+  await connectToDatabase()
+  const doc = await ShopProduct.findOne({ slug, status: 'published' }).lean()
+  if (!doc) return null
+  return mapProduct(doc as Record<string, unknown>)
+}
+
+export async function getPublicOrder(orderId: string) {
+  await connectToDatabase()
+  const order = await ShopOrder.findOne({ orderId }).lean()
+  if (!order) return null
+  const o = order as Record<string, unknown>
+  return {
+    orderId: String(o.orderId),
+    name: String(o.name),
+    email: String(o.email),
+    fulfillment: String(o.fulfillment || 'pickup'),
+    status: String(o.status),
+    totalNpr: Number(o.totalNpr) || 0,
+    items: Array.isArray(o.items) ? o.items : [],
+    emailSent: Boolean(o.resendId),
+    createdAt: o.createdAt,
+  }
+}
+
+export function categoryLabel(value: string) {
+  return SHOP_CATEGORIES.find((c) => c.value === value)?.label || value
+}

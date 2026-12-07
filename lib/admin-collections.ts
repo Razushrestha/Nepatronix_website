@@ -4,6 +4,8 @@
  * NO server-only imports here (no mongoose) so it can be used in client components.
  */
 
+import { SHOP_CATEGORIES, SHOP_ORDER_STATUSES, SHOP_PRODUCT_STATUSES } from '@/lib/shop/constants'
+
 export type FieldType =
   | 'text'
   | 'textarea'
@@ -768,6 +770,81 @@ export const collections: CollectionConfig[] = [
     ],
   },
 
+  /* ───────── Shop ───────── */
+  {
+    slug: 'shopproducts',
+    label: 'Shop products',
+    singular: 'Product',
+    group: 'Shop',
+    icon: 'sparkles',
+    searchFields: ['sku', 'name', 'shortDescription', 'category'],
+    statusField: 'status',
+    statusOptions: SHOP_PRODUCT_STATUSES.map((s) => ({ value: s.value, label: s.label, color: s.color })),
+    defaultSort: 'sku',
+    columns: [
+      { key: 'sku', label: 'SKU' },
+      { key: 'name', label: 'Name' },
+      { key: 'category', label: 'Category', type: 'badge' },
+      { key: 'priceNpr', label: 'Price (NPR)' },
+      { key: 'stock', label: 'Stock' },
+      { key: 'status', label: 'Status', type: 'badge' },
+    ],
+    fields: [
+      { name: 'sku', label: 'SKU', type: 'text', required: true, help: 'Unique code (e.g. NPX-ARD-UNO). Name and slug fill in automatically if name is empty.' },
+      { name: 'name', label: 'Name', type: 'text', required: true, help: 'Auto-filled from SKU if you leave this blank while typing the SKU.' },
+      { name: 'slug', label: 'URL slug', type: 'text', help: 'Auto-filled from the product name' },
+      { name: 'category', label: 'Category', type: 'select', options: SHOP_CATEGORIES.map((c) => ({ value: c.value, label: c.label })) },
+      { name: 'priceNpr', label: 'Price (NPR)', type: 'number', required: true },
+      { name: 'compareAtPriceNpr', label: 'Compare-at price (NPR)', type: 'number', help: 'Optional “was” price' },
+      { name: 'stock', label: 'Stock', type: 'number' },
+      { name: 'lowStockAlert', label: 'Low-stock alert', type: 'number' },
+      { name: 'unit', label: 'Unit', type: 'text', placeholder: 'piece' },
+      { name: 'shortDescription', label: 'Short description', type: 'textarea', fullWidth: true },
+      { name: 'description', label: 'Description', type: 'richtext', fullWidth: true },
+      { name: 'specifications', label: 'Specifications', type: 'textarea', fullWidth: true, help: 'One spec per line, e.g. Voltage: 5V' },
+      { name: 'frontImage', label: 'Front image', type: 'image', help: 'Main photo shown on the catalog and product page' },
+      { name: 'backImage', label: 'Back image', type: 'image', help: 'Optional reverse / pin side of the component' },
+      { name: 'datasheetUrl', label: 'Datasheet URL', type: 'text' },
+      { name: 'featured', label: 'Featured', type: 'boolean' },
+      { name: 'status', label: 'Status', type: 'select', options: SHOP_PRODUCT_STATUSES.map((s) => ({ value: s.value, label: s.label })) },
+    ],
+  },
+  {
+    slug: 'shoporders',
+    label: 'Shop orders',
+    singular: 'Order',
+    group: 'Shop',
+    icon: 'clipboard',
+    noCreate: true,
+    searchFields: ['orderId', 'email', 'name', 'phone'],
+    statusField: 'status',
+    statusOptions: SHOP_ORDER_STATUSES.map((s) => ({ value: s.value, label: s.label, color: s.color })),
+    defaultSort: '-createdAt',
+    columns: [
+      { key: 'orderId', label: 'Order' },
+      { key: 'name', label: 'Buyer' },
+      { key: 'email', label: 'Email', type: 'email' },
+      { key: 'totalNpr', label: 'Total (NPR)' },
+      { key: 'status', label: 'Status', type: 'badge' },
+      { key: 'createdAt', label: 'Placed', type: 'date' },
+    ],
+    fields: [
+      { name: 'orderId', label: 'Order ID', type: 'readonly' },
+      { name: 'name', label: 'Buyer name', type: 'text', required: true },
+      { name: 'email', label: 'Email', type: 'text', required: true },
+      { name: 'phone', label: 'Phone', type: 'text' },
+      { name: 'fulfillment', label: 'Fulfillment', type: 'select', options: [
+        { value: 'pickup', label: 'Pickup (Kupondole)' },
+        { value: 'delivery', label: 'Delivery' },
+      ] },
+      { name: 'notes', label: 'Notes', type: 'textarea', fullWidth: true },
+      { name: 'totalNpr', label: 'Total (NPR)', type: 'number' },
+      { name: 'status', label: 'Status', type: 'select', options: SHOP_ORDER_STATUSES.map((s) => ({ value: s.value, label: s.label })) },
+      { name: 'resendId', label: 'Resend message ID', type: 'readonly' },
+      { name: 'emailError', label: 'Last email error', type: 'readonly' },
+    ],
+  },
+
   /* ───────── System ───────── */
   {
     slug: 'adminusers',
@@ -823,6 +900,8 @@ export const EDITOR_COLLECTIONS = new Set<string>([
   'enrollments',
   'certifications',
   'contactforms',
+  'shopproducts',
+  'shoporders',
 ])
 
 /** Can this role see/list this collection? */
@@ -843,4 +922,4 @@ export function getCollection(slug: string): CollectionConfig | undefined {
   return collectionMap[slug]
 }
 
-export const groupOrder = ['Operations', 'Content', 'Site Settings', 'System']
+export const groupOrder = ['Operations', 'Shop', 'Content', 'Site Settings', 'System']

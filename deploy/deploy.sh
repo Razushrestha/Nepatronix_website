@@ -66,10 +66,18 @@ pm2 delete nepatronix 2>/dev/null || true
 pm2 start ecosystem.config.js
 pm2 save
 
+APP_PORT=3000
+if [ -f .env.local ]; then
+  PARSED="$(grep -E '^PORT=' .env.local | tail -1 | cut -d= -f2- | tr -d '[:space:]' | tr -d '"' | tr -d "'")"
+  if [ -n "$PARSED" ]; then
+    APP_PORT="$PARSED"
+  fi
+fi
+
 sleep 4
-if ! curl -sf -o /dev/null http://127.0.0.1:3000; then
-  echo "WARNING: App not responding on :3000. Run: pm2 logs nepatronix --lines 50"
+if ! curl -sf -o /dev/null "http://127.0.0.1:${APP_PORT}"; then
+  echo "WARNING: App not responding on :${APP_PORT}. Run: pm2 logs nepatronix --lines 50"
   exit 1
 fi
 
-echo "==> Done. App is up on port 3000."
+echo "==> Done. App is up on port ${APP_PORT}."

@@ -12,9 +12,11 @@ if (!existsSync('.next/BUILD_ID')) {
   process.exit(1)
 }
 
+const port = String(process.env.PORT || '3000').trim()
+
 const result = spawnSync(
   process.execPath,
-  ['node_modules/next/dist/bin/next', 'start', '-p', '3000'],
+  ['node_modules/next/dist/bin/next', 'start', '-p', port],
   { stdio: 'inherit', env: process.env }
 )
 process.exit(result.status ?? 1)

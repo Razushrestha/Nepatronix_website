@@ -1,0 +1,120 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { connectToDatabase } from '@/lib/mongodb'
+import { ShopOrder, ShopProduct } from '@/lib/models'
+import { makeOrderId } from '@/lib/shop/constants'
+import { sendShopOrderEmail } from '@/lib/shop/send-order-email'
+
+export const runtime = 'nodejs'
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const hits = new Map<string, { n: number; t: number }>()
+
+function rateLimit(ip: string) {
+  const now = Date.now()
+  const row = hits.get(ip)
+  if (!row || now - row.t > 60 * 60 * 1000) {
+    hits.set(ip, { n: 1, t: now })
+    return true
+  }
+  if (row.n >= 8) return false
+  row.n += 1
+  return true
+}
+
+export async function POST(req: NextRequest) {
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
+  if (!rateLimit(ip)) {
+    return NextResponse.json({ error: 'Too many checkout attempts. Try again later.' }, { status: 429 })
+  }
+
+  const body = await req.json().catch(() => null)
+  if (!body || typeof body !== 'object') {
+    return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+  }
+
+  const name = String(body.name || '').trim()
+  const email = String(body.email || '').trim().toLowerCase()
+  const phone = String(body.phone || '').trim()
+  const notes = String(body.notes || '').trim()
+  const fulfillment = body.fulfillment === 'delivery' ? 'delivery' : 'pickup'
+  const rawItems = Array.isArray(body.items) ? body.items : []
+
+  if (!name || !EMAIL_RE.test(email)) {
+    return NextResponse.json({ error: 'Name and a valid email are required' }, { status: 400 })
+  }
+  if (!rawItems.length) {
+    return NextResponse.json({ error: 'Cart is empty' }, { status: 400 })
+  }
+
+  await connectToDatabase()
+
+  const lines: { sku: string; name: string; qty: number; priceNpr: number }[] = []
+  for (const raw of rawItems) {
+    const sku = String(raw.sku || '').trim().toUpperCase()
+    const qty = Math.max(0, Math.floor(Number(raw.qty) || 0))
+    if (!sku || qty < 1) continue
+    const product = await ShopProduct.findOne({ sku, status: 'published' })
+    if (!product) {
+      return NextResponse.json({ error: `Unknown or unpublished SKU: ${sku}` }, { status: 400 })
+    }
+    if (product.stock < qty) {
+      return NextResponse.json({ error: `${product.name} has only ${product.stock} in stock` }, { status: 400 })
+    }
+    lines.push({
+      sku: product.sku,
+      name: product.name,
+      qty,
+      priceNpr: Number(product.priceNpr) || 0,
+    })
+  }
+
+  if (!lines.length) {
+    return NextResponse.json({ error: 'Cart is empty' }, { status: 400 })
+  }
+
+  const totalNpr = lines.reduce((s, l) => s + l.qty * l.priceNpr, 0)
+  const orderId = makeOrderId()
+
+  for (const line of lines) {
+    const updated = await ShopProduct.findOneAndUpdate(
+      { sku: line.sku, stock: { $gte: line.qty } },
+      { $inc: { stock: -line.qty } },
+      { new: true }
+    )
+    if (!updated) {
+      return NextResponse.json({ error: `Could not reserve stock for ${line.sku}` }, { status: 409 })
+    }
+  }
+
+  const emailResult = await sendShopOrderEmail({
+    orderId,
+    name,
+    email,
+    phone,
+    fulfillment,
+    items: lines,
+    totalNpr,
+  })
+
+  const order = await ShopOrder.create({
+    orderId,
+    email,
+    name,
+    phone,
+    notes,
+    fulfillment,
+    items: lines,
+    totalNpr,
+    status: 'pending_payment',
+    resendId: emailResult.id || '',
+    emailError: emailResult.error || '',
+  })
+
+  return NextResponse.json({
+    success: true,
+    orderId: order.orderId,
+    totalNpr,
+    emailSent: Boolean(emailResult.id),
+    emailError: emailResult.error || null,
+  })
+}

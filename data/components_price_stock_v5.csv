@@ -1,0 +1,45 @@
+﻿S.N,Component Name,Description,Price (NPR),Inventory Stock
+1,Arduino Uno (IC),ATmega328P-based Arduino Uno R3 microcontroller board,1125,30
+2,Arduino Cable,USB A-to-B cable for programming Arduino Uno,82.5,30
+3,ESP32,ESP32 WiFi + Bluetooth development board,1035,30
+4,Soldering iron (60Watt),60W electric soldering iron,277.5,30
+5,Matrix Board (Small),Small perforated prototyping board (PCB),37.5,50
+6,Soldering wire,Rosin-core solder wire roll,202.5,10
+7,Transistor (BC547),BC547 NPN general-purpose transistor,3,30
+8,Relay 2 way,2-channel 5V relay module,240,10
+9,Relay 4 way,4-channel 5V relay module,480,5
+10,Relay 1 way,1-channel 5V relay module,112.5,30
+11,Buzzer 5v DC,5V DC active buzzer,28.5,50
+12,BO Motor,Bo (battery-operated) geared DC motor,97.5,30
+13,Ultrasonic Sensor,HC-SR04 ultrasonic distance sensor,210,30
+14,Rain sensor,Rain detection sensor module,180,30
+15,Moisture sensor,Soil moisture sensor module,165,15
+16,Traffic light module,LED traffic light module (red/yellow/green),180,15
+17,IR sensor,IR obstacle avoidance sensor module,90,30
+18,Jumper wire M-M,Male-to-male jumper wire set,180,15
+19,Jumper wire M-F,Male-to-female jumper wire set,180,15
+20,Jumper wire F-F,Female-to-female jumper wire set,180,15
+21,White led,5mm white LED,1.8,50
+22,Green led,5mm green LED,1.8,50
+23,Red led,5mm red LED,1.8,50
+24,RGB led,5mm RGB LED,1.8,50
+25,Breadboard small,Small solderless breadboard (400 tie-points),105,30
+26,Capacitor mix set,Assorted capacitor kit,97.5,30
+27,Power adapter 5v/1amp,5V 1A DC power adapter,195,30
+28,I2C 16*2 display,16x2 LCD display with I2C backpack,480,20
+29,Screw driver set,Mini precision screwdriver set,285,5
+30,PIR sensor,HC-SR501 PIR motion sensor,217.5,30
+31,Glue Gun (big) 80W,80W hot glue gun (large),420,36
+32,Glue stick (big),Large hot glue sticks,22.5,100
+33,DHT Sensor,DHT11 temperature and humidity sensor,180,5
+34,MQ2 sensor,MQ-2 gas/smoke sensor module,330,5
+35,MQ3 sensor,MQ-3 alcohol gas sensor module,330,30
+36,On/OFF switch,On/Off toggle switch,9,10
+37,DPDT switch,DPDT toggle/slide switch,90,50
+38,Servo motor plastic gear,SG90-type micro servo with plastic gears,247.5,30
+39,LDR sensor,Light-dependent resistor sensor module,9.75,50
+40,L298 motor driver,L298N dual H-bridge motor driver module,375,15
+41,Battery holder 2cell series,2-cell battery holder (series),69,30
+42,Battery holder 3 cell series,3-cell battery holder (series),97.5,30
+43,Lipo chargeable battery,Rechargeable LiPo battery,117,100
+44,Lipo charger 4 cell,LiPo charger for 4 cells,600,10

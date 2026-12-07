@@ -6,6 +6,7 @@ import { singletonKey } from '@/lib/singleton-keys'
 import { requireRole } from '@/lib/auth'
 import { hashPassword } from '@/lib/auth'
 import { postLinkToFacebook, isFacebookConfigured } from '@/lib/facebook'
+import { prepareShopProductBody } from '@/lib/shop/prepare-product'
 
 async function maybeShareToFacebook(post: {
   _id: unknown
@@ -117,6 +118,10 @@ export async function POST(
 
   if (collection === 'partners' && !body.type) {
     body.type = 'trusted'
+  }
+
+  if (collection === 'shopproducts') {
+    prepareShopProductBody(body)
   }
 
   const created = await Model.create(body)

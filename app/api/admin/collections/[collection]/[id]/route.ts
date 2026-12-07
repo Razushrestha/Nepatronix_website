@@ -4,6 +4,7 @@ import { getModel } from '@/lib/admin-models'
 import { getCollection, canView, canEdit } from '@/lib/admin-collections'
 import { requireRole, hashPassword } from '@/lib/auth'
 import { postLinkToFacebook, isFacebookConfigured } from '@/lib/facebook'
+import { prepareShopProductBody } from '@/lib/shop/prepare-product'
 
 export const runtime = 'nodejs'
 
@@ -50,6 +51,10 @@ export async function PATCH(
       body.passwordHash = await hashPassword(String(body.password))
     }
     delete body.password
+  }
+
+  if (collection === 'shopproducts') {
+    prepareShopProductBody(body)
   }
 
   const doc = await Model.findByIdAndUpdate(id, body, { new: true, runValidators: true }).lean()

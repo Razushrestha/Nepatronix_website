@@ -4,6 +4,7 @@ import { Footer } from "./components/Footer";
 import Breadcrumb from "./components/Breadcrumb";
 import MahabirChat from "./components/MahabirChat";
 import VisitTracker from "./components/VisitTracker";
+import { ShopProviders } from "./components/ShopProviders";
 
 // Default ISR for public SEO pages in the site group.
 export const revalidate = 3600;
@@ -49,11 +50,13 @@ export default function SiteLayout({
   return (
     <>
       <VisitTracker />
-      <Header />
-      <Breadcrumb />
-      <main>{children}</main>
-      <MahabirChat />
-      <Footer />
+      <ShopProviders>
+        <Header />
+        <Breadcrumb />
+        <main>{children}</main>
+        <MahabirChat />
+        <Footer />
+      </ShopProviders>
     </>
   );
 }
