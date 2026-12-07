@@ -1,3 +1,5 @@
+"use client";
+
 export function ShopImage({
   src,
   alt,
@@ -12,13 +14,17 @@ export function ShopImage({
   className?: string;
 }) {
   return (
-    // Shop photos must bypass next/image — its optimizer caches /shop/*.jpg by URL,
-    // so admin replacements never appeared when the path stayed the same.
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={src}
       alt={alt}
       className={fill ? `absolute inset-0 h-full w-full ${className}` : className}
+      onError={(e) => {
+        const el = e.currentTarget
+        if (el.dataset.fallback === "1") return
+        el.dataset.fallback = "1"
+        el.src = "/shop-placeholder.svg"
+      }}
     />
   );
 }

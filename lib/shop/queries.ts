@@ -30,6 +30,18 @@ function asImage(value: unknown): { url: string; alt?: string } | null {
   return { url: String(img.url), alt: img.alt }
 }
 
+/** Next.js production only serves public/ files from the last build. Runtime shop photos go through /api/shop-media. */
+function publicImageUrl(url: string, version: number) {
+  const [path, query] = url.split('?')
+  let served = path
+  if (/^\/shop\/.+\.(jpe?g|png|webp|gif|svg)$/i.test(path)) {
+    served = `/api/shop-media/${path.slice('/shop/'.length)}`
+  }
+  if (query) return `${served}?${query}`
+  if (version && !served.startsWith('data:')) return `${served}?v=${version}`
+  return served
+}
+
 function mapProduct(doc: Record<string, unknown>): PublicProduct {
   const listed = Array.isArray(doc.images)
     ? (doc.images as unknown[]).map(asImage).filter((i): i is { url: string; alt?: string } => Boolean(i))
@@ -39,10 +51,7 @@ function mapProduct(doc: Record<string, unknown>): PublicProduct {
   const images = [front, back].filter((i): i is { url: string; alt?: string } => Boolean(i?.url))
   const imageUrl = front?.url || '/shop-placeholder.svg'
   const updated = doc.updatedAt ? new Date(String(doc.updatedAt)).getTime() : 0
-  const withVersion = (url: string) => {
-    if (!url || url.startsWith('data:') || url.includes('?')) return url
-    return updated ? `${url}?v=${updated}` : url
-  }
+  const withVersion = (url: string) => publicImageUrl(url, updated)
   return {
     sku: String(doc.sku || ''),
     name: String(doc.name || ''),
