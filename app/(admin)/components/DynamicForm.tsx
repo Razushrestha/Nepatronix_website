@@ -192,7 +192,13 @@ export default function DynamicForm({
       case 'tags':
         return <TagsInput value={(rawVal as string[]) || []} onChange={(v) => change(v)} />
       case 'seo':
-        return <SeoPanel data={data} onChange={(name, value) => set(name, value)} />
+        return (
+          <SeoPanel
+            data={data}
+            onChange={(name, value) => set(name, value)}
+            pathPrefix={config.slug === 'shopproducts' ? '/shop/' : '/blog/'}
+          />
+        )
       case 'group':
         if (f.object) {
           return (

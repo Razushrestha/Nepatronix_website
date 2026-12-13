@@ -48,12 +48,12 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', ...PUBLIC_API_ALLOW],
+        allow: ['/', '/llms.txt', '/llms-full.txt', '/shop', ...PUBLIC_API_ALLOW],
         disallow: PRIVATE_PATHS,
       },
       {
         userAgent: AI_AND_SEARCH_BOTS,
-        allow: ['/', ...PUBLIC_API_ALLOW],
+        allow: ['/', '/llms.txt', '/llms-full.txt', '/shop', ...PUBLIC_API_ALLOW],
         disallow: PRIVATE_PATHS,
       },
     ],

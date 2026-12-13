@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ShopCardMedia } from "./ShopCardMedia";
 import { indexingRobots } from "@/lib/seo/indexingRobots";
+import { geoMetaTags } from "@/lib/seo/geo";
 import { breadcrumbJsonLd, faqJsonLd, SITE_URL } from "@/lib/seo/jsonLd";
 import { FaqSection } from "../components/FaqSection";
 import { SHOP_FAQS } from "../data/faqs";
@@ -12,17 +13,25 @@ import { AddToCartButton } from "./AddToCartButton";
 import { ShopToolbar } from "./ShopToolbar";
 
 export const metadata: Metadata = {
-  title: "Buy Arduino, ESP32 & STEM electronics in Nepal | Nepatronix Shop",
-  description: `Order online only. 2-day delivery. ${COMPONENT_NAME_LIST}. Pay by QR after checkout from Kupondole, Lalitpur.`,
-  keywords: COMPONENT_NAME_LIST.split(", "),
+  title: "Buy Arduino, ESP32 & STEM electronics in Nepal",
+  description: `Order Arduino, ESP32, sensors and STEM kits online from Nepatronix in Kupondole, Lalitpur. Online only. 2-day delivery across Nepal. ${COMPONENT_NAME_LIST.slice(0, 140)}.`,
+  keywords: [
+    ...COMPONENT_NAME_LIST.split(", "),
+    "buy Arduino Nepal",
+    "ESP32 shop Kathmandu",
+    "STEM electronics Lalitpur",
+    "robotics components Kupondole",
+    "electronics shop Nepal",
+  ],
   alternates: { canonical: `${SITE_URL}/shop` },
   openGraph: {
     title: "Nepatronix Shop | Arduino, ESP32, sensors & kits in Nepal",
-    description: `Online orders only, 2-day delivery. Catalog: ${COMPONENT_NAME_LIST.slice(0, 180)}…`,
+    description: `Online orders only, 2-day delivery from Kupondole, Lalitpur. Catalog: ${COMPONENT_NAME_LIST.slice(0, 180)}…`,
     url: `${SITE_URL}/shop`,
     images: [{ url: `${SITE_URL}/og-banner.png`, width: 1200, height: 630, alt: "Nepatronix STEM electronics shop Nepal" }],
   },
   robots: indexingRobots,
+  other: geoMetaTags,
 };
 
 export const dynamic = "force-dynamic";

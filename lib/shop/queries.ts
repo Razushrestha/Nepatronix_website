@@ -24,6 +24,7 @@ export type PublicProduct = {
   images: { url: string; alt?: string }[]
   keywords: string[]
   seoTitle: string
+  seoDescription: string
   imageAlt: string
   faqs: { question: string; answer: string }[]
   catalogImage: string
@@ -87,9 +88,15 @@ function mapProduct(doc: Record<string, unknown>): PublicProduct {
       url: withVersion(img.url),
       alt: img.alt || seo?.imageAlt || name,
     })),
-    keywords: seo?.keywords || [],
-    seoTitle: seo?.seoTitle || `${name} | Nepatronix Shop`,
-    imageAlt: seo?.imageAlt || `${name} — Nepatronix shop`,
+    keywords: Array.isArray(doc.keywords) && (doc.keywords as string[]).length
+      ? (doc.keywords as string[])
+      : seo?.keywords || [],
+    seoTitle: String(doc.seoTitle || '').trim() || seo?.seoTitle || `${name} in Nepal | Nepatronix Shop`,
+    seoDescription:
+      String(doc.seoDescription || '').trim() ||
+      (dbShort.length >= 40 ? dbShort : seo?.shortDescription || dbShort) ||
+      `Buy ${name} online in Nepal from Nepatronix. 2-day delivery from Kupondole, Lalitpur.`,
+    imageAlt: String(doc.imageAlt || '').trim() || seo?.imageAlt || `${name} — Nepatronix shop Nepal`,
     faqs: seo?.faqs || [],
     catalogImage: seo?.image || imageUrl,
   }

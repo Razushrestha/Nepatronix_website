@@ -512,6 +512,11 @@ const ShopProductSchema = new Schema(
     datasheetUrl: { type: String, default: '' },
     featured: { type: Boolean, default: false },
     status: { type: String, enum: ['draft', 'published', 'archived'], default: 'draft' },
+    seoTitle: String,
+    seoDescription: String,
+    focusKeyword: String,
+    keywords: [String],
+    imageAlt: String,
   },
   { timestamps: true }
 )

@@ -10,6 +10,8 @@ import {
   Gallery,
   TeamMember,
   Stat,
+  ShopProduct,
+  ShopOrder,
 } from '@/lib/models'
 import { requireRole } from '@/lib/auth'
 
@@ -80,6 +82,8 @@ export async function GET() {
     recentEnrollments,
     recentCertifications,
     recentMessages,
+    totalShopProducts,
+    totalShopOrders,
   ] = await Promise.all([
     Enrollment.countDocuments(),
     Certification.countDocuments(),
@@ -101,6 +105,8 @@ export async function GET() {
     Enrollment.find().sort('-createdAt').limit(6).select('fullName courseName status createdAt').lean(),
     Certification.find().sort('-submittedAt').limit(6).select('applicantName courseName status submittedAt').lean(),
     ContactForm.find().sort('-createdAt').limit(6).select('name email status createdAt').lean(),
+    ShopProduct.countDocuments(),
+    ShopOrder.countDocuments(),
   ])
 
   const series = enrollSeries.map((e, i) => ({
@@ -124,6 +130,8 @@ export async function GET() {
       pendingCertifications,
       weekEnrollments,
       weekCertifications,
+      totalShopProducts,
+      totalShopOrders,
     },
     enrollmentStatus,
     certStatus,

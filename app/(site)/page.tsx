@@ -35,6 +35,8 @@ export const metadata: Metadata = {
       "Nepatronix",
       "STEM lab setup Nepal",
       "robotics for schools Nepal",
+      "buy Arduino Nepal",
+      "STEM electronics shop Lalitpur",
     ],
     STEM_EDUCATION_SEO_KEYWORDS
   ),

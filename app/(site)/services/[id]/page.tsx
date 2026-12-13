@@ -22,6 +22,13 @@ const SERVICE_SEO_EXTRA_KEYWORDS: Partial<Record<string, readonly string[]>> = {
     "IoT lab installation Nepal",
     "Nepatronix lab deployment",
   ],
+  "product-engineering": [
+    "product engineering Nepal",
+    "custom IoT hardware Kathmandu",
+    "STEM kit manufacturing Nepal",
+    "Meta-Tronix Nepatronix",
+    "electronics product development Lalitpur",
+  ],
   "institutional-programs": [
     "CSR STEM programs Nepal",
     "government STEM initiatives Nepal",
@@ -68,7 +75,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const ogDescription = metaDescriptionFromService(service, 200);
 
   return {
-    title: service.title,
+    title: `${service.title} in Nepal`,
     description,
     keywords,
     alternates: { canonical: canonicalUrl },

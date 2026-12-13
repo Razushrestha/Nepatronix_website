@@ -18,7 +18,7 @@ export default function NotificationBell({ theme = 'light' }: { theme?: 'light' 
   const { data, mutate } = useSWR<{ notifications: NotificationDTO[]; unread: number }>(
     '/api/notifications?limit=20',
     fetchJson,
-    { refreshInterval: 30000 }
+    { refreshInterval: 60000, revalidateOnFocus: false }
   )
 
   useEffect(() => {

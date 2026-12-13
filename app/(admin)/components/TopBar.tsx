@@ -7,6 +7,8 @@ function useTitle(pathname: string | null) {
   const path = pathname ?? ''
   if (path === '/admin') return { title: 'Dashboard', description: 'Overview of all activity' }
   if (path === '/admin/analytics') return { title: 'Statistics & Analytics', description: 'Visitor traffic and engagement' }
+  if (path.startsWith('/admin/tasks')) return { title: 'Tasks', description: 'Assign and track work' }
+  if (path.startsWith('/admin/hr')) return { title: 'HR', description: 'Staff, attendance, leave' }
   const m = path.match(/^\/admin\/c\/([^/]+)(\/(.+))?/)
   if (m) {
     const config = getCollection(m[1])

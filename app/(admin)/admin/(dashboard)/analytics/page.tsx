@@ -29,7 +29,10 @@ function Kpi({ label, value, sub, accent }: { label: string; value: number; sub?
 }
 
 export default function AnalyticsPage() {
-  const { data, isLoading } = useSWR<Analytics>('/api/admin/analytics', fetcher, { refreshInterval: 30000 })
+  const { data, isLoading } = useSWR<Analytics>('/api/admin/analytics', fetcher, {
+    refreshInterval: 120000,
+    revalidateOnFocus: false,
+  })
   if (isLoading || !data) return <Spinner />
   const k = data.kpis
 

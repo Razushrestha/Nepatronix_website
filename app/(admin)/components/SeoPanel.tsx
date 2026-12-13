@@ -43,23 +43,25 @@ function Check({ ok, children }: { ok: boolean; children: React.ReactNode }) {
 export default function SeoPanel({
   data,
   onChange,
+  pathPrefix = '/blog/',
 }: {
   data: AnyObj
   onChange: (name: string, value: unknown) => void
+  pathPrefix?: string
 }) {
   const [kwInput, setKwInput] = useState('')
 
-  const title = str(data.title)
+  const title = str(data.title) || str(data.name)
   const seoTitle = str(data.seoTitle)
   const seoDescription = str(data.seoDescription)
-  const excerpt = str(data.excerpt)
+  const excerpt = str(data.excerpt) || str(data.shortDescription)
   const slug = str(data.slug)
   const focus = str(data.focusKeyword).toLowerCase().trim()
   const keywords = Array.isArray(data.keywords) ? (data.keywords as string[]) : []
 
   const effTitle = seoTitle || title
   const effDesc = seoDescription || excerpt
-  const previewUrl = `${SITE}/blog/${slug || 'your-post-slug'}`
+  const previewUrl = `${SITE}${pathPrefix}${slug || 'your-slug'}`
 
   const inTitle = focus ? effTitle.toLowerCase().includes(focus) : false
   const inDesc = focus ? effDesc.toLowerCase().includes(focus) : false
@@ -95,7 +97,7 @@ export default function SeoPanel({
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-slate-900 font-semibold">SEO</h3>
-          <p className="text-slate-500 text-xs">Optimize how this post appears in Google &amp; social media.</p>
+          <p className="text-slate-500 text-xs">Title, description and keywords for Google, answer engines and local search.</p>
         </div>
         <div className={`w-14 h-14 rounded-full border-2 ${scoreRing} flex flex-col items-center justify-center bg-white`}>
           <span className={`text-lg font-bold ${scoreColor}`}>{score}</span>

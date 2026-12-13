@@ -4,8 +4,8 @@ import { indexingRobots } from "@/lib/seo/indexingRobots";
 export const revalidate = 1800;
 
 export const metadata: Metadata = {
-  title: "Our Services – IoT, Robotics & Engineering Solutions",
-  description: "Explore Nepatronix services: IoT product development, Robotics workshops, PCB design, STEM lab setup, and certified training programs for schools in Nepal.",
+  title: "STEM, IoT, Lab Setup & Product Engineering Services in Nepal",
+  description: "Nepatronix services from Kupondole, Lalitpur: certified STEM education, STEM lab setup, product engineering, and institutional programs for schools across Nepal.",
   keywords: [
     "IoT engineering services Nepal", "Robotics workshop Nepal", "PCB design service Nepal",
     "STEM lab setup school Nepal", "engineering solutions Nepal", "Nepatronix services"

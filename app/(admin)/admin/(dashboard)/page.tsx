@@ -1,14 +1,14 @@
 'use client'
 import useSWR from 'swr'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import {
-  AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
-  PieChart, Pie, Cell, Legend,
-} from 'recharts'
-import { fetcher, StatusBadge, timeAgo, Spinner, adminCard } from '@/app/(admin)/components/ui'
+import { fetcher, StatusBadge, timeAgo, adminCard } from '@/app/(admin)/components/ui'
 import { collectionMap } from '@/lib/admin-collections'
 
-const PIE_COLORS = ['#eab308', '#3b82f6', '#22c55e', '#a855f7', '#ef4444', '#64748b']
+const DashboardCharts = dynamic(() => import('./DashboardCharts'), {
+  ssr: false,
+  loading: () => <div className="h-72 bg-white border border-slate-100 rounded-2xl animate-pulse" />,
+})
 
 interface Stats {
   kpis: Record<string, number>
@@ -22,8 +22,6 @@ interface Stats {
   }
 }
 
-const chartTooltip = { background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, fontSize: 12, color: '#0f172a' }
-
 function KpiCard({ label, value, sub, href, accent }: { label: string; value: number; sub?: string; href?: string; accent: string }) {
   const inner = (
     <div className={`${adminCard} p-5 hover:border-slate-300 transition-colors h-full`}>
@@ -36,10 +34,12 @@ function KpiCard({ label, value, sub, href, accent }: { label: string; value: nu
 }
 
 export default function AdminDashboard() {
-  const { data, isLoading } = useSWR<Stats>('/api/admin/stats', fetcher, { refreshInterval: 30000 })
-
-  if (isLoading || !data) return <Spinner />
-  const k = data.kpis
+  const { data } = useSWR<Stats>('/api/admin/stats', fetcher, {
+    refreshInterval: 120000,
+    revalidateOnFocus: false,
+    keepPreviousData: true,
+  })
+  const k = data?.kpis
 
   return (
     <div className="p-6 lg:p-8 space-y-8">
@@ -60,59 +60,22 @@ export default function AdminDashboard() {
         <span className="text-sm font-semibold text-[#C1121F] shrink-0">Open HR →</span>
       </Link>
 
-      {/* KPI grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-4">
-        <KpiCard label="Enrollments" value={k.totalEnrollments} sub={`${k.pendingEnrollments} pending`} href="/admin/c/enrollments" accent="text-blue-600" />
-        <KpiCard label="Certifications" value={k.totalCertifications} sub={`${k.pendingCertifications} pending`} href="/admin/c/certifications" accent="text-purple-600" />
-        <KpiCard label="Courses" value={k.totalCourses} href="/admin/c/courses" accent="text-emerald-600" />
-        <KpiCard label="Blog Posts" value={k.totalPosts} href="/admin/c/posts" accent="text-orange-600" />
-        <KpiCard label="Homepage Stats" value={k.totalHomeStats} href="/admin/c/stats" accent="text-cyan-600" />
-        <KpiCard label="Subscribers" value={k.totalSubscribers} href="/admin/c/subscribers" accent="text-pink-600" />
-        <KpiCard label="New Messages" value={k.newMessages} href="/admin/c/contactforms" accent="text-amber-600" />
+      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
+        <KpiCard label="Enrollments" value={k?.totalEnrollments ?? 0} sub={`${k?.pendingEnrollments ?? 0} pending`} href="/admin/c/enrollments" accent="text-blue-600" />
+        <KpiCard label="Certifications" value={k?.totalCertifications ?? 0} sub={`${k?.pendingCertifications ?? 0} pending`} href="/admin/c/certifications" accent="text-purple-600" />
+        <KpiCard label="Shop products" value={k?.totalShopProducts ?? 0} href="/admin/c/shopproducts" accent="text-teal-600" />
+        <KpiCard label="Shop orders" value={k?.totalShopOrders ?? 0} href="/admin/c/shoporders" accent="text-indigo-600" />
+        <KpiCard label="Courses" value={k?.totalCourses ?? 0} href="/admin/c/courses" accent="text-emerald-600" />
+        <KpiCard label="Blog Posts" value={k?.totalPosts ?? 0} href="/admin/c/posts" accent="text-orange-600" />
+        <KpiCard label="Subscribers" value={k?.totalSubscribers ?? 0} href="/admin/c/subscribers" accent="text-pink-600" />
+        <KpiCard label="New Messages" value={k?.newMessages ?? 0} href="/admin/c/contactforms" accent="text-amber-600" />
       </div>
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className={`xl:col-span-2 ${adminCard} p-6`}>
-          <h2 className="text-slate-900 font-semibold mb-1">Activity — last 30 days</h2>
-          <p className="text-slate-500 text-xs mb-4">New enrollments and certification applications per day</p>
-          <ResponsiveContainer width="100%" height={280}>
-            <AreaChart data={data.series} margin={{ left: -20, right: 10, top: 10 }}>
-              <defs>
-                <linearGradient id="gEnroll" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                </linearGradient>
-                <linearGradient id="gCert" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#a855f7" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="#a855f7" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-              <XAxis dataKey="date" tick={{ fill: '#64748b', fontSize: 10 }} tickFormatter={(d) => d.slice(5)} interval={4} />
-              <YAxis tick={{ fill: '#64748b', fontSize: 10 }} allowDecimals={false} />
-              <Tooltip contentStyle={chartTooltip} />
-              <Area type="monotone" dataKey="enrollments" stroke="#3b82f6" fill="url(#gEnroll)" strokeWidth={2} />
-              <Area type="monotone" dataKey="certifications" stroke="#a855f7" fill="url(#gCert)" strokeWidth={2} />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-
-        <div className={`${adminCard} p-6`}>
-          <h2 className="text-slate-900 font-semibold mb-4">Enrollment status</h2>
-          <ResponsiveContainer width="100%" height={240}>
-            <PieChart>
-              <Pie data={data.enrollmentStatus} dataKey="count" nameKey="status" cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3}>
-                {data.enrollmentStatus.map((_, i) => (
-                  <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} stroke="none" />
-                ))}
-              </Pie>
-              <Legend wrapperStyle={{ fontSize: 11, textTransform: 'capitalize' }} />
-              <Tooltip contentStyle={chartTooltip} />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+      {data ? (
+        <DashboardCharts series={data.series} enrollmentStatus={data.enrollmentStatus} />
+      ) : (
+        <div className="h-72 bg-white border border-slate-100 rounded-2xl animate-pulse" />
+      )}
 
       {/* Recent activity */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
@@ -120,7 +83,7 @@ export default function AdminDashboard() {
           title="Recent Enrollments"
           href="/admin/c/enrollments"
           dot="bg-blue-400"
-          items={data.recent.enrollments.map((e) => ({
+          items={(data?.recent.enrollments || []).map((e) => ({
             id: e._id, title: e.fullName, sub: e.courseName, status: e.status, time: e.createdAt,
             statusOptions: collectionMap.enrollments.statusOptions,
             link: `/admin/c/enrollments/${e._id}`,
@@ -130,7 +93,7 @@ export default function AdminDashboard() {
           title="Recent Certifications"
           href="/admin/c/certifications"
           dot="bg-purple-400"
-          items={data.recent.certifications.map((c) => ({
+          items={(data?.recent.certifications || []).map((c) => ({
             id: c._id, title: c.applicantName, sub: c.courseName, status: c.status, time: c.submittedAt,
             statusOptions: collectionMap.certifications.statusOptions,
             link: `/admin/c/certifications/${c._id}`,
@@ -140,7 +103,7 @@ export default function AdminDashboard() {
           title="Recent Messages"
           href="/admin/c/contactforms"
           dot="bg-yellow-400"
-          items={data.recent.messages.map((m) => ({
+          items={(data?.recent.messages || []).map((m) => ({
             id: m._id, title: m.name || m.email, sub: m.email, status: m.status, time: m.createdAt,
             statusOptions: collectionMap.contactforms.statusOptions,
             link: `/admin/c/contactforms/${m._id}`,

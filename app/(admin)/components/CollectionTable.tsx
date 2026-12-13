@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import useSWR from 'swr'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -15,12 +15,21 @@ function getVal(row: Row, key: string): unknown {
 export default function CollectionTable({ config }: { config: CollectionConfig }) {
   const router = useRouter()
   const [q, setQ] = useState('')
+  const [debouncedQ, setDebouncedQ] = useState('')
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<Set<string>>(new Set())
 
-  const key = `/api/admin/collections/${config.slug}?q=${encodeURIComponent(q)}&status=${status}&page=${page}&limit=25`
-  const { data, isLoading, mutate, error } = useSWR<{ items: Row[]; total: number; pages: number }>(key, fetcher, { keepPreviousData: true })
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQ(q), 250)
+    return () => clearTimeout(t)
+  }, [q])
+
+  const key = `/api/admin/collections/${config.slug}?q=${encodeURIComponent(debouncedQ)}&status=${status}&page=${page}&limit=25`
+  const { data, isLoading, mutate, error } = useSWR<{ items: Row[]; total: number; pages: number }>(key, fetcher, {
+    keepPreviousData: true,
+    revalidateOnFocus: false,
+  })
 
   const items = data?.items || []
 

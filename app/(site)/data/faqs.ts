@@ -29,6 +29,11 @@ export const HOME_FAQS: FaqQA[] = [
       'Yes. Nepatronix issues its own certificates of completion, and selected programs are aligned with IIT Madras SWAYAM Plus and NCrF Level 4.5. Every certificate carries a unique verification link.',
   },
   {
+    question: 'Can I buy Arduino, ESP32 and sensors from Nepatronix?',
+    answer:
+      'Yes. The Nepatronix shop is online only with 2-day delivery anywhere in Nepal. Browse components and kits at https://nepatronix.org/shop. Pickup is at Kupondole, Lalitpur. Pay by QR after checkout.',
+  },
+  {
     question: 'How much do Nepatronix courses cost?',
     answer:
       'Prices vary by course, format, and cohort. Some sessions are free for schools we partner with. Please see the courses page or contact us for the current price of a specific program.',

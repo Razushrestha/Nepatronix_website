@@ -21,6 +21,8 @@ export default function Sidebar({ user }: { user: SidebarUser }) {
   const pathname = usePathname() ?? ''
   const router = useRouter()
   const [open, setOpen] = useState(false)
+  const [navQ, setNavQ] = useState('')
+  const q = navQ.trim().toLowerCase()
 
   async function handleLogout() {
     await fetch('/api/admin/auth', { method: 'DELETE' })
@@ -29,7 +31,15 @@ export default function Sidebar({ user }: { user: SidebarUser }) {
   }
 
   const grouped = groupOrder
-    .map((g) => ({ group: g, items: collections.filter((c) => c.group === g && canView(c.slug, user.role)) }))
+    .map((g) => ({
+      group: g,
+      items: collections.filter(
+        (c) =>
+          c.group === g &&
+          canView(c.slug, user.role) &&
+          (!q || c.label.toLowerCase().includes(q) || c.slug.includes(q))
+      ),
+    }))
     .filter((g) => g.items.length > 0)
 
   const content = (
@@ -51,11 +61,19 @@ export default function Sidebar({ user }: { user: SidebarUser }) {
 
       <div className="mx-5 h-px bg-slate-200" />
 
-      <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
+      <div className="px-3 pt-3">
+        <input
+          value={navQ}
+          onChange={(e) => setNavQ(e.target.value)}
+          placeholder="Jump to…"
+          className="w-full text-sm bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#C1121F]"
+        />
+      </div>
+      <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
         <Link
           href="/admin"
           onClick={() => setOpen(false)}
-          className={`group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${navLinkClass(pathname === '/admin')}`}
+          className={`group relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${navLinkClass(pathname === '/admin')}`}
         >
           {pathname === '/admin' && <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-[#C1121F] rounded-full" />}
           <span className={pathname === '/admin' ? 'text-[#C1121F]' : 'text-slate-500 group-hover:text-slate-700'}>

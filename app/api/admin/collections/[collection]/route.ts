@@ -73,10 +73,14 @@ export async function GET(
     filter[config.statusField] = status
   }
 
-  const projection = collection === 'adminusers' ? '-passwordHash' : undefined
+  const listFields = new Set<string>(['_id'])
+  for (const col of config.columns) listFields.add(col.key.split('.')[0])
+  if (config.statusField) listFields.add(config.statusField)
+  const projection =
+    collection === 'adminusers' ? '-passwordHash' : [...listFields].join(' ')
 
   const [items, total] = await Promise.all([
-    Model.find(filter, projection)
+    Model.find(filter).select(projection)
       .sort(sort)
       .skip((page - 1) * limit)
       .limit(limit)

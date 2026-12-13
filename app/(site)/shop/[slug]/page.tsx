@@ -3,6 +3,7 @@ import { ProductGallery } from "../ProductGallery";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { indexingRobots } from "@/lib/seo/indexingRobots";
+import { geoMetaTags } from "@/lib/seo/geo";
 import { breadcrumbJsonLd, faqJsonLd, SITE_URL } from "@/lib/seo/jsonLd";
 import { categoryLabel, getPublishedProduct } from "@/lib/shop/queries";
 import { absoluteShopImage } from "@/lib/shop/component-catalog";
@@ -17,11 +18,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!product) return { title: "Product not found" };
   const ogImage = absoluteShopImage(product.catalogImage || product.imageUrl);
   return {
-    title: product.seoTitle || `${product.name} | Nepatronix Shop`,
-    description: product.shortDescription || `Buy ${product.name} online in Nepal from Nepatronix. Delivery in 2 days.`,
+    title: product.seoTitle || `${product.name} in Nepal | Nepatronix Shop`,
+    description:
+      product.seoDescription ||
+      product.shortDescription ||
+      `Buy ${product.name} online in Nepal from Nepatronix, Kupondole Lalitpur. 2-day delivery.`,
     keywords: product.keywords,
     alternates: { canonical: `${SITE_URL}/shop/${product.slug}` },
     robots: indexingRobots,
+    other: geoMetaTags,
     openGraph: {
       title: product.seoTitle || product.name,
       description: product.shortDescription,
@@ -59,6 +64,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     brand: { "@type": "Brand", name: "Nepatronix" },
     category: categoryLabel(String(product.category)),
     keywords: product.keywords.join(", "),
+    seller: { "@id": `${SITE_URL}/#organization` },
+    areaServed: { "@type": "Country", name: "Nepal" },
     offers: {
       "@type": "Offer",
       priceCurrency: "NPR",

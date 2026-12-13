@@ -807,6 +807,8 @@ export const collections: CollectionConfig[] = [
       { name: 'datasheetUrl', label: 'Datasheet URL', type: 'text' },
       { name: 'featured', label: 'Featured', type: 'boolean' },
       { name: 'status', label: 'Status', type: 'select', options: SHOP_PRODUCT_STATUSES.map((s) => ({ value: s.value, label: s.label })) },
+      { name: 'seo', label: 'SEO / AEO / GEO', type: 'seo', fullWidth: true },
+      { name: 'imageAlt', label: 'Image alt text', type: 'text', help: 'Describe the photo for Google Images and accessibility' },
     ],
   },
   {
