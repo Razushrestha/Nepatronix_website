@@ -57,8 +57,36 @@ export function useTaskApi() {
   }
 }
 
+function networkError(err: unknown): Error {
+  const msg = err instanceof Error ? err.message : ''
+  if (
+    msg === 'Failed to fetch' ||
+    msg === 'Load failed' ||
+    msg === 'NetworkError when attempting to fetch resource.'
+  ) {
+    return new Error('Could not reach the server. Refresh and try again.')
+  }
+  return err instanceof Error ? err : new Error('Request failed')
+}
+
+async function parseJsonBody(res: Response): Promise<Record<string, unknown>> {
+  const text = await res.text()
+  if (!text) return {}
+  try {
+    return JSON.parse(text) as Record<string, unknown>
+  } catch {
+    if (!res.ok) throw new Error(`Request failed (${res.status})`)
+    throw new Error('Invalid response from server')
+  }
+}
+
 export const fetchJson = async (url: string, opts?: TaskApiOpts) => {
-  const r = await fetch(url, { credentials: 'same-origin', headers: taskHeaders(opts) })
+  let r: Response
+  try {
+    r = await fetch(url, { credentials: 'same-origin', headers: taskHeaders(opts) })
+  } catch (err) {
+    throw networkError(err)
+  }
   if (!r.ok) {
     let msg = `Request failed (${r.status})`
     try {
@@ -78,17 +106,21 @@ export async function api(
   body?: unknown,
   opts?: TaskApiOpts
 ): Promise<Record<string, unknown>> {
-  const res = await fetch(url, {
-    method,
-    headers: body
-      ? { 'Content-Type': 'application/json', ...taskHeaders(opts) }
-      : taskHeaders(opts),
-    credentials: 'same-origin',
-    body: body ? JSON.stringify(body) : undefined,
-  })
-  const text = await res.text()
-  const data = text ? JSON.parse(text) : {}
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`)
+  let res: Response
+  try {
+    res = await fetch(url, {
+      method,
+      headers: body
+        ? { 'Content-Type': 'application/json', ...taskHeaders(opts) }
+        : taskHeaders(opts),
+      credentials: 'same-origin',
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  } catch (err) {
+    throw networkError(err)
+  }
+  const data = await parseJsonBody(res)
+  if (!res.ok) throw new Error((typeof data.error === 'string' && data.error) || `Request failed (${res.status})`)
   return data
 }
 

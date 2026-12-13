@@ -166,7 +166,12 @@ export async function POST(req: NextRequest) {
 
   try {
     await connectToDatabase()
-    const body = await req.json()
+    let body: Record<string, unknown>
+    try {
+      body = await req.json()
+    } catch {
+      return NextResponse.json({ error: 'Invalid task payload' }, { status: 400 })
+    }
 
     const title = String(body.title || '').trim()
     if (!title) return NextResponse.json({ error: 'Title is required' }, { status: 400 })

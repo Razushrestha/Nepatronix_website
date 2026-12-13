@@ -23,8 +23,13 @@ fi
 
 echo "==> Patching nginx upload limits (unlimited + SSL-safe)..."
 if command -v nginx >/dev/null 2>&1; then
+  if [ -f deploy/patch-nginx-connection.sh ]; then
+    bash deploy/patch-nginx-connection.sh || \
+      echo "WARNING: nginx connection patch failed"
+  fi
   if [ -f deploy/patch-nginx-uploads.sh ]; then
     bash deploy/patch-nginx-uploads.sh /etc/nginx/sites-available/nepatronix || \
+      bash deploy/patch-nginx-uploads.sh /etc/nginx/conf.d/nepatronix.conf || \
       echo "WARNING: nginx patch failed — run: bash deploy/patch-nginx-uploads.sh"
   elif [ -f deploy/nginx-nepatronix.conf ]; then
     sudo cp deploy/nginx-nepatronix.conf /etc/nginx/sites-available/nepatronix

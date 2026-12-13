@@ -8,7 +8,7 @@ import {
 } from '@/lib/tasks/constants'
 import { HR_DEPARTMENTS } from '@/lib/hr/constants'
 import type { AssignableEmployee } from './shared-types'
-import { api } from './ui'
+import { useTaskApi } from './ui'
 
 const RichTextEditor = dynamic(() => import('@/app/(admin)/components/RichTextEditor'), { ssr: false })
 
@@ -27,6 +27,7 @@ export default function CreateTaskModal({
   onClose: () => void
   onCreated: (id: string) => void
 }) {
+  const { api } = useTaskApi()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [form, setForm] = useState({
@@ -64,7 +65,8 @@ export default function CreateTaskModal({
         category: form.category || undefined,
         assigneeIds,
       })
-      const task = res.task as { id: string }
+      const task = res.task as { id?: string } | undefined
+      if (!task?.id) throw new Error('Task created but the server response was incomplete')
       onCreated(task.id)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to create task')
