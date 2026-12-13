@@ -3,7 +3,7 @@ import { Gallery } from "@/lib/models";
 import { resolveImageUrl } from "@/lib/content-image";
 import GalleryClient, { type GalleryItem } from "./GalleryClient";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 interface GalleryDoc {
   _id: unknown;

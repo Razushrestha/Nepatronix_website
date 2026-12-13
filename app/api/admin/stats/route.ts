@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { jsonCached } from '@/lib/http-cache'
 import { connectToDatabase } from '@/lib/mongodb'
 import {
   Enrollment,
@@ -115,31 +116,34 @@ export async function GET() {
     certifications: certSeries[i]?.count || 0,
   }))
 
-  return NextResponse.json({
-    kpis: {
-      totalEnrollments,
-      totalCertifications,
-      totalCourses,
-      totalPosts,
-      totalSubscribers,
-      newMessages,
-      totalGalleries,
-      totalTeam,
-      totalHomeStats,
-      pendingEnrollments,
-      pendingCertifications,
-      weekEnrollments,
-      weekCertifications,
-      totalShopProducts,
-      totalShopOrders,
+  return jsonCached(
+    {
+      kpis: {
+        totalEnrollments,
+        totalCertifications,
+        totalCourses,
+        totalPosts,
+        totalSubscribers,
+        newMessages,
+        totalGalleries,
+        totalTeam,
+        totalHomeStats,
+        pendingEnrollments,
+        pendingCertifications,
+        weekEnrollments,
+        weekCertifications,
+        totalShopProducts,
+        totalShopOrders,
+      },
+      enrollmentStatus,
+      certStatus,
+      series,
+      recent: {
+        enrollments: JSON.parse(JSON.stringify(recentEnrollments)),
+        certifications: JSON.parse(JSON.stringify(recentCertifications)),
+        messages: JSON.parse(JSON.stringify(recentMessages)),
+      },
     },
-    enrollmentStatus,
-    certStatus,
-    series,
-    recent: {
-      enrollments: JSON.parse(JSON.stringify(recentEnrollments)),
-      certifications: JSON.parse(JSON.stringify(recentCertifications)),
-      messages: JSON.parse(JSON.stringify(recentMessages)),
-    },
-  })
+    { maxAge: 30 }
+  )
 }

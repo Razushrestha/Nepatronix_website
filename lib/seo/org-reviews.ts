@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache'
 import { connectToDatabase } from '@/lib/mongodb'
 import { Testimonial } from '@/lib/models'
 
@@ -19,7 +20,7 @@ export interface OrgReviewSchema {
  * Reads testimonials from MongoDB and returns schema.org fragments for the
  * organization JSON-LD graph. Fails soft — empty schema if DB is unreachable.
  */
-export async function getOrgReviewSchema(maxReviews = 5): Promise<OrgReviewSchema> {
+async function loadOrgReviewSchema(maxReviews = 5): Promise<OrgReviewSchema> {
   try {
     await connectToDatabase()
     const docs = await Testimonial.find()
@@ -65,3 +66,9 @@ export async function getOrgReviewSchema(maxReviews = 5): Promise<OrgReviewSchem
     return { reviews: [], reviewCount: 0 }
   }
 }
+
+export const getOrgReviewSchema = unstable_cache(
+  async (maxReviews = 5) => loadOrgReviewSchema(maxReviews),
+  ['org-review-schema'],
+  { revalidate: 3600, tags: ['reviews'] }
+)

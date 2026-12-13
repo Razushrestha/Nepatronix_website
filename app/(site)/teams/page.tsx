@@ -4,7 +4,7 @@ import TeamsClient, { TeamMember } from "./TeamsClient";
 import { aboutUsData } from "../data";
 import { breadcrumbJsonLd, ORG_ID, SITE_URL } from "@/lib/seo/jsonLd";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 interface TeamDoc {
   _id: unknown;

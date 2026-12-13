@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { jsonCached } from '@/lib/http-cache'
 import { connectToDatabase } from '@/lib/mongodb'
 import { requireHrAdmin, requireHrSession } from '@/lib/hr/auth'
 import { getOfficeSettings, HrOfficeSettings } from '@/lib/hr/models'
@@ -18,7 +19,7 @@ export async function GET() {
   const attendanceStartDate = getEffectiveAttendanceStartDate(settings)
   const isAdmin = session.role === 'hr_staff' || session.role === 'super_hr_admin'
 
-  return NextResponse.json({
+  return jsonCached({
     officeName: settings.officeName,
     startTime: settings.startTime,
     endTime: settings.endTime,
@@ -33,7 +34,7 @@ export async function GET() {
     canEdit: isAdmin,
     requiresGps: departmentRequiresGps(session.department),
     gpsExemptDepartments: isAdmin ? [...GPS_EXEMPT_DEPARTMENTS] : undefined,
-  })
+  }, { maxAge: 60 })
 }
 
 export async function PATCH(req: NextRequest) {

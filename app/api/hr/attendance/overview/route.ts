@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { jsonCached } from '@/lib/http-cache'
 import { connectToDatabase } from '@/lib/mongodb'
 import { requireHrAdmin } from '@/lib/hr/auth'
 import { HrAttendance, HrEmployee, HrHoliday, getOfficeSettings } from '@/lib/hr/models'
@@ -280,7 +281,7 @@ export async function GET(req: NextRequest) {
       buildPayrollHistory(employees, empIds, attendanceStartDate),
     ])
 
-    return NextResponse.json({
+    return jsonCached({
       month: refDate.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
       monthKey: monthPrefix,
       today,
@@ -304,7 +305,7 @@ export async function GET(req: NextRequest) {
       payrollHistory,
       filteredPayrollHistory,
       employees: rows,
-    })
+    }, { maxAge: 15 })
   } catch (err) {
     console.error('[hr/attendance/overview]', err)
     return NextResponse.json({ error: 'Failed to load attendance overview' }, { status: 500 })

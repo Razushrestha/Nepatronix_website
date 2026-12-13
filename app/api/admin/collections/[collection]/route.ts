@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { jsonCached } from '@/lib/http-cache'
 import { connectToDatabase } from '@/lib/mongodb'
 import { getModel } from '@/lib/admin-models'
 import { getCollection, canView, canEdit } from '@/lib/admin-collections'
@@ -55,7 +56,7 @@ export async function GET(
     if (!doc) {
       doc = (await Model.create(key ? { key } : {})).toObject()
     }
-    return NextResponse.json({ item: JSON.parse(JSON.stringify(doc)) })
+    return jsonCached({ item: JSON.parse(JSON.stringify(doc)) }, { maxAge: 15 })
   }
 
   const { searchParams } = req.nextUrl
@@ -88,12 +89,12 @@ export async function GET(
     Model.countDocuments(filter),
   ])
 
-  return NextResponse.json({
+  return jsonCached({
     items: JSON.parse(JSON.stringify(items)),
     total,
     page,
     pages: Math.ceil(total / limit) || 1,
-  })
+  }, { maxAge: 15 })
 }
 
 export async function POST(

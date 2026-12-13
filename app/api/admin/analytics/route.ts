@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { jsonCached } from '@/lib/http-cache'
 import { connectToDatabase } from '@/lib/mongodb'
 import {
   Visit,
@@ -143,7 +144,7 @@ export async function GET() {
     months.push({ month: label, visits: v?.visits || 0, visitors: v?.visitors || 0 })
   }
 
-  return NextResponse.json({
+  return jsonCached({
     kpis: {
       totalVisits,
       visitsToday,
@@ -167,5 +168,5 @@ export async function GET() {
     topPages: topPages.map((p) => ({ path: p._id || '/', count: p.count })),
     devices: devices.map((d) => ({ device: d._id || 'unknown', count: d.count })),
     topReferrers: topReferrers.map((r) => ({ referrer: r._id, count: r.count })),
-  })
+  }, { maxAge: 60 })
 }

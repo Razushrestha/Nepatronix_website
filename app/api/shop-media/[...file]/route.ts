@@ -39,7 +39,7 @@ export async function GET(
       headers: {
         'Content-Type': type,
         'Content-Length': String(info.size),
-        'Cache-Control': 'public, max-age=3600, must-revalidate',
+        'Cache-Control': 'public, max-age=604800, stale-while-revalidate=86400',
       },
     })
   } catch {

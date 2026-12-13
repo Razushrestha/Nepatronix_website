@@ -1,4 +1,4 @@
-const CACHE = "nepatronix-app-v1";
+const CACHE = "nepatronix-app-v2";
 const PRECACHE = ["/", "/icons/icon-192.png", "/icons/icon-512.png", "/logo.png"];
 
 self.addEventListener("install", (event) => {
@@ -38,19 +38,20 @@ self.addEventListener("fetch", (event) => {
   if (bypass(url)) return;
 
   event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
-        }
-        return response;
-      })
-      .catch(async () => {
-        const cached = await caches.match(request);
-        if (cached) return cached;
-        if (request.mode === "navigate") return caches.match("/");
-        return Response.error();
-      })
+    (async () => {
+      const cache = await caches.open(CACHE);
+      const cached = await cache.match(request);
+      const network = fetch(request)
+        .then((response) => {
+          if (response && response.ok) cache.put(request, response.clone());
+          return response;
+        })
+        .catch(async () => {
+          if (cached) return cached;
+          if (request.mode === "navigate") return cache.match("/");
+          return Response.error();
+        });
+      return cached || network;
+    })()
   );
 });

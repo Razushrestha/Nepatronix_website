@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache'
 import { connectToDatabase } from '@/lib/mongodb'
 import { ShopOrder, ShopProduct } from '@/lib/models'
 import { SHOP_CATEGORIES, type ShopCategory } from '@/lib/shop/constants'
@@ -102,26 +103,36 @@ function mapProduct(doc: Record<string, unknown>): PublicProduct {
   }
 }
 
+const loadAllPublishedProducts = unstable_cache(
+  async () => {
+    await connectToDatabase()
+    const docs = await ShopProduct.find({ status: 'published' }).sort({ featured: -1, name: 1 }).lean()
+    return (docs as Record<string, unknown>[]).map(mapProduct)
+  },
+  ['shop-all-published'],
+  { revalidate: 60, tags: ['shop'] }
+)
+
 export async function listPublishedProducts(category?: string, q?: string) {
-  await connectToDatabase()
-  const filter: Record<string, unknown> = { status: 'published' }
+  const all = await loadAllPublishedProducts()
+  let rows = all
   if (category && SHOP_CATEGORIES.some((c) => c.value === category)) {
-    filter.category = category
+    rows = rows.filter((p) => p.category === category)
   }
-  const query = (q || '').trim()
+  const query = (q || '').trim().toLowerCase()
   if (query) {
-    const rx = { $regex: query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' }
-    filter.$or = [{ name: rx }, { sku: rx }, { shortDescription: rx }, { description: rx }, { specifications: rx }]
+    rows = rows.filter((p) =>
+      [p.name, p.sku, p.shortDescription, p.description, p.specifications].some((v) =>
+        String(v || '').toLowerCase().includes(query)
+      )
+    )
   }
-  const docs = await ShopProduct.find(filter).sort({ featured: -1, name: 1 }).lean()
-  return (docs as Record<string, unknown>[]).map(mapProduct)
+  return rows
 }
 
 export async function getPublishedProduct(slug: string) {
-  await connectToDatabase()
-  const doc = await ShopProduct.findOne({ slug, status: 'published' }).lean()
-  if (!doc) return null
-  return mapProduct(doc as Record<string, unknown>)
+  const all = await loadAllPublishedProducts()
+  return all.find((p) => p.slug === slug) || null
 }
 
 export async function getPublicOrder(orderId: string) {

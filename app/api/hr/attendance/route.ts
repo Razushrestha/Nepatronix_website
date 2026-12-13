@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { jsonCached } from '@/lib/http-cache'
 import { connectToDatabase } from '@/lib/mongodb'
 import { requireHrSession, requireHrAdmin } from '@/lib/hr/auth'
 import { HrAttendance, HrEmployee, HrHoliday, getOfficeSettings } from '@/lib/hr/models'
@@ -88,7 +89,7 @@ export async function GET(req: NextRequest) {
     absent: countable.filter((r) => r.status === 'absent').length,
   }
 
-  return NextResponse.json({
+  return jsonCached({
     employee: { id: String(emp._id), fullName: emp.fullName, employeeCode: emp.employeeCode },
     month: prefix,
     today: todayRecord || null,
@@ -97,5 +98,5 @@ export async function GET(req: NextRequest) {
     attendanceStartDate,
     attendanceStartLabel: formatAttendanceStartLabel(attendanceStartDate),
     trackingActive: today >= attendanceStartDate,
-  })
+  }, { maxAge: 10 })
 }

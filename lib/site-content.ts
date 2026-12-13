@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache'
 import { connectToDatabase } from '@/lib/mongodb'
 import {
   Partner,
@@ -502,7 +503,7 @@ export async function getPortfolioItems(): Promise<PortfolioItemContent[]> {
   return items.length ? items : defaultPortfolio()
 }
 
-export async function getHomePageContent() {
+async function loadHomePageContent() {
   const defaults = defaultHomePageSettings()
   try {
     const [
@@ -560,3 +561,8 @@ export async function getHomePageContent() {
     }
   }
 }
+
+export const getHomePageContent = unstable_cache(loadHomePageContent, ['home-page-content'], {
+  revalidate: 300,
+  tags: ['home'],
+})

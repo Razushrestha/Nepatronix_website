@@ -6,9 +6,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { CoursePdf, CourseVideo } from "@/lib/models";
 import { resolveFileUrl } from "@/lib/content-image";
 
-// Force dynamic rendering to always fetch fresh data
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 300;
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;

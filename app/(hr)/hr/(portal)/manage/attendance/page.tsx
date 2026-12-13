@@ -1,7 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import useSWR from 'swr'
 import { HR_DEPARTMENTS } from '@/lib/hr/constants'
 import { useHrPaths } from '@/lib/hr/ui-context'
 
@@ -102,40 +103,28 @@ function hasActiveFilters(department: string, search: string) {
 export default function HrManageAttendancePage() {
   const paths = useHrPaths()
   const [selectedMonth, setSelectedMonth] = useState(currentMonthKey)
-  const [data, setData] = useState<OverviewData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [department, setDepartment] = useState('')
   const [sortBy, setSortBy] = useState<'name' | 'present' | 'absent' | 'late' | 'rate' | 'salary'>('name')
 
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 350)
+    return () => clearTimeout(t)
+  }, [search])
+
   const filtersActive = hasActiveFilters(department, search)
 
-  const load = useCallback(() => {
-    setLoading(true)
-    setError('')
-    const params = new URLSearchParams()
-    params.set('month', selectedMonth)
-    if (department) params.set('department', department)
-    if (search.trim()) params.set('q', search.trim())
+  const params = new URLSearchParams()
+  params.set('month', selectedMonth)
+  if (department) params.set('department', department)
+  if (debouncedSearch.trim()) params.set('q', debouncedSearch.trim())
 
-    fetch(`/api/hr/attendance/overview?${params}`, { credentials: 'same-origin' })
-      .then(async (r) => {
-        const d = await r.json()
-        if (!r.ok) throw new Error(d.error || `Request failed (${r.status})`)
-        return d
-      })
-      .then((d) => setData(d))
-      .catch((e) => {
-        setError(e instanceof Error ? e.message : 'Failed to load data')
-      })
-      .finally(() => setLoading(false))
-  }, [department, search, selectedMonth])
-
-  useEffect(() => {
-    const t = setTimeout(load, search.trim() ? 350 : 0)
-    return () => clearTimeout(t)
-  }, [load])
+  const { data, error, isLoading, mutate } = useSWR<OverviewData>(
+    `/api/hr/attendance/overview?${params}`,
+    { revalidateOnFocus: false, keepPreviousData: true, dedupingInterval: 8000 }
+  )
+  const loading = isLoading && !data
 
   const sorted = useMemo(() => {
     const rows = [...(data?.employees || [])]
@@ -200,7 +189,7 @@ export default function HrManageAttendancePage() {
             </button>
             <button
               type="button"
-              onClick={load}
+              onClick={() => mutate()}
               disabled={loading}
               className="rounded-xl bg-white text-[#C1121F] hover:bg-white/90 disabled:opacity-60 px-4 py-2.5 text-sm font-bold transition-colors mt-5 shadow-lg"
             >
@@ -212,7 +201,7 @@ export default function HrManageAttendancePage() {
 
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          {error} — <button type="button" onClick={load} className="underline font-medium">Retry</button>
+          {error instanceof Error ? error.message : 'Failed to load data'} — <button type="button" onClick={() => mutate()} className="underline font-medium">Retry</button>
         </div>
       )}
 

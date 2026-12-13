@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import '@/app/(hr)/hr-theme.css'
+import { AppCacheProvider } from '@/app/components/AppCacheProvider'
 
 export const metadata: Metadata = {
   title: 'Staff Attendance',
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 }
 
 export default function AttendanceLayout({ children }: { children: React.ReactNode }) {
-  return <div className="hr-theme min-h-screen bg-slate-100">{children}</div>
+  return (
+    <AppCacheProvider>
+      <div className="hr-theme min-h-screen bg-slate-100">{children}</div>
+    </AppCacheProvider>
+  )
 }

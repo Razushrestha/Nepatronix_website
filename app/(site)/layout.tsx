@@ -3,12 +3,14 @@ import Script from "next/script";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
 import Breadcrumb from "./components/Breadcrumb";
-import MahabirChat from "./components/MahabirChat";
+import dynamic from "next/dynamic";
 import VisitTracker from "./components/VisitTracker";
 import { ShopProviders } from "./components/ShopProviders";
 import { PwaInstall } from "./components/PwaInstall";
 import { getOrgReviewSchema } from "@/lib/seo/org-reviews";
 import { buildOrgJsonLd } from "@/lib/seo/org-jsonld";
+
+const MahabirChat = dynamic(() => import("./components/MahabirChat"), { ssr: false });
 
 // Default ISR for public SEO pages in the site group.
 export const revalidate = 3600;

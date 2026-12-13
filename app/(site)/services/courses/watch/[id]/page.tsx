@@ -6,6 +6,8 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { CourseVideo } from "@/lib/models";
 import { resolveFileUrl, resolveImageUrl } from "@/lib/content-image";
 
+export const revalidate = 300;
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const courseId = parseInt(id);

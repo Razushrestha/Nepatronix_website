@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
 import { connectToDatabase } from '@/lib/mongodb'
 import { getModel } from '@/lib/admin-models'
 import { getCollection, canView, canEdit } from '@/lib/admin-collections'
@@ -109,6 +109,7 @@ export async function PATCH(
   const obj = JSON.parse(JSON.stringify(doc)) as Record<string, unknown>
   delete obj.passwordHash
   if (collection === 'shopproducts') {
+    revalidateTag('shop')
     revalidatePath('/shop')
     const slug = String(obj.slug || body.slug || '')
     if (slug) revalidatePath(`/shop/${slug}`)

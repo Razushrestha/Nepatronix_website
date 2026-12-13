@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  compress: true,
   // VPS-friendly: skip in-build typecheck (saves RAM during `next build`).
   typescript: {
     ignoreBuildErrors: true,
@@ -13,6 +14,8 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 86400,
     remotePatterns: [
       {
         protocol: "https",
@@ -39,6 +42,34 @@ const nextConfig: NextConfig = {
         hostname: "www.nepatronix.org",
       },
     ],
+  },
+  async headers() {
+    return [
+      {
+        source: "/_next/static/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/icons/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
+      {
+        source: "/shop/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
+      {
+        source: "/admin/:path*",
+        headers: [{ key: "Cache-Control", value: "private, max-age=30, stale-while-revalidate=120" }],
+      },
+      {
+        source: "/attendance/:path*",
+        headers: [{ key: "Cache-Control", value: "private, max-age=15, stale-while-revalidate=60" }],
+      },
+      {
+        source: "/hr/:path*",
+        headers: [{ key: "Cache-Control", value: "private, max-age=15, stale-while-revalidate=60" }],
+      },
+    ]
   },
 };
 

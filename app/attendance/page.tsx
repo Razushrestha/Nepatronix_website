@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import useSWR from 'swr'
 import Link from 'next/link'
 import { HR_DEPARTMENTS } from '@/lib/hr/constants'
 import { Icon } from '@/app/(admin)/components/icons'
@@ -252,51 +253,24 @@ const TASK_STATUS_STYLES: Record<string, string> = {
 function EmployeePortal({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [view, setView] = useState<AttendanceView>('dashboard')
   const [mobileNav, setMobileNav] = useState(false)
-  const [data, setData] = useState<AttendanceData | null>(null)
-  const [settings, setSettings] = useState<OfficeSettings | null>(null)
-  const [salary, setSalary] = useState<SalaryData | null>(null)
-  const [tasks, setTasks] = useState<TaskItem[]>([])
-  const [leaveData, setLeaveData] = useState<{ requests: unknown[]; balance: unknown } | null>(null)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState<'in' | 'out' | null>(null)
 
-  const load = useCallback(() => {
-    fetch('/api/hr/attendance', { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((d) => { if (!d.error) setData(d) })
-    fetch('/api/hr/settings', { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then(setSettings)
-  }, [])
-
-  const loadSalary = useCallback(() => {
-    fetch('/api/hr/salary', { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((d) => { if (!d.error) setSalary(d) })
-  }, [])
-
-  const loadTasks = useCallback(() => {
-    fetch('/api/tasks?limit=50', { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((d) => { if (Array.isArray(d.tasks)) setTasks(d.tasks) })
-      .catch(() => {})
-  }, [])
-
-  const loadLeave = useCallback(() => {
-    fetch('/api/hr/leave', { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then(setLeaveData)
-  }, [])
-
-  useEffect(() => {
-    load()
-    loadSalary()
-    loadTasks()
-    loadLeave()
-    const t = setInterval(load, 60000)
-    return () => clearInterval(t)
-  }, [load, loadSalary, loadTasks, loadLeave])
+  const { data, mutate: load } = useSWR<AttendanceData>('/api/hr/attendance', {
+    refreshInterval: 60000,
+    revalidateOnFocus: false,
+  })
+  const { data: settings } = useSWR<OfficeSettings>('/api/hr/settings', { revalidateOnFocus: false })
+  const { data: salary, mutate: loadSalary } = useSWR<SalaryData>('/api/hr/salary', { revalidateOnFocus: false })
+  const { data: tasksRes, mutate: loadTasks } = useSWR<{ tasks?: TaskItem[] }>('/api/tasks?limit=50', {
+    revalidateOnFocus: false,
+  })
+  const tasks = tasksRes?.tasks || []
+  const { data: leaveData } = useSWR<{ requests: unknown[]; balance: unknown }>(
+    '/api/hr/leave',
+    { revalidateOnFocus: false }
+  )
 
   useEffect(() => {
     if (view === 'salary') loadSalary()
