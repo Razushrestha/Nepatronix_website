@@ -188,6 +188,14 @@ export async function notify(
       read: false,
     }))
   )
+
+  const { sendWebPushToUsers } = await import('@/lib/push/send')
+  void sendWebPushToUsers(unique, {
+    title: payload.title,
+    body: payload.body,
+    url: payload.link || '/hr/tasks',
+    tag: payload.taskId ? `task-${payload.taskId}` : `npx-${payload.type}`,
+  }).catch((err) => console.error('[web-push]', err))
 }
 
 /** Active assignee ids for a task, used to fan out notifications. */

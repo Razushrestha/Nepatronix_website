@@ -6,6 +6,7 @@ import { HR_DEPARTMENTS, isHrAdminRole, isHrManagerRole } from '@/lib/hr/constan
 import type { HrSessionUser } from '@/lib/hr/auth'
 import { Icon } from '@/app/(admin)/components/icons'
 import NotificationBell from '@/app/(admin)/components/tasks/NotificationBell'
+import { PushToggle } from '@/app/components/EnablePush'
 
 const NAV = [
   { href: '/hr', label: 'Dashboard', icon: 'dashboard' },
@@ -100,6 +101,7 @@ export default function HrSidebar({ user }: { user: HrSessionUser }) {
             CMS Admin
           </Link>
         )}
+        <PushToggle />
         <button
           type="button"
           onClick={logout}

@@ -1,4 +1,4 @@
-const CACHE = "nepatronix-app-v3";
+const CACHE = "nepatronix-app-v4";
 const PRECACHE = ["/", "/shop", "/icons/icon-192.png", "/icons/icon-512.png", "/logo.png"];
 
 self.addEventListener("install", (event) => {
@@ -52,6 +52,54 @@ self.addEventListener("fetch", (event) => {
           return Response.error();
         });
       return cached || network;
+    })()
+  );
+});
+
+self.addEventListener("push", (event) => {
+  let data = {
+    title: "Nepatronix",
+    body: "You have a task update",
+    url: "/hr/tasks",
+    tag: "nepatronix-task",
+  };
+  try {
+    if (event.data) data = { ...data, ...event.data.json() };
+  } catch {
+    try {
+      if (event.data) data.body = event.data.text();
+    } catch {
+      /* ignore */
+    }
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "Nepatronix", {
+      body: data.body || "",
+      icon: data.icon || "/icons/icon-192.png",
+      badge: data.badge || "/icons/icon-192.png",
+      data: { url: data.url || "/hr/tasks" },
+      tag: data.tag || "nepatronix-task",
+      renotify: true,
+      vibrate: [80, 40, 80],
+      actions: [{ action: "open", title: "Open task" }],
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = event.notification.data?.url || "/hr/tasks";
+  event.waitUntil(
+    (async () => {
+      const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const client of all) {
+        if ("focus" in client) {
+          await client.focus();
+          if ("navigate" in client) await client.navigate(url);
+          return;
+        }
+      }
+      await self.clients.openWindow(url);
     })()
   );
 });

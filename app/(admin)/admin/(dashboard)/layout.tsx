@@ -3,6 +3,7 @@ import Sidebar from '@/app/(admin)/components/Sidebar'
 import TopBar from '@/app/(admin)/components/TopBar'
 import { getSession } from '@/lib/auth'
 import { AppCacheProvider } from '@/app/components/AppCacheProvider'
+import { EnablePush } from '@/app/components/EnablePush'
 
 export default async function AdminDashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await getSession()
@@ -17,6 +18,7 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
           <main className="flex-1 overflow-auto">{children}</main>
         </div>
       </div>
+      <EnablePush />
     </AppCacheProvider>
   )
 }
