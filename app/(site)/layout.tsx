@@ -3,14 +3,12 @@ import Script from "next/script";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
 import Breadcrumb from "./components/Breadcrumb";
-import dynamic from "next/dynamic";
 import VisitTracker from "./components/VisitTracker";
 import { ShopProviders } from "./components/ShopProviders";
 import { PwaInstall } from "./components/PwaInstall";
 import { getOrgReviewSchema } from "@/lib/seo/org-reviews";
 import { buildOrgJsonLd } from "@/lib/seo/org-jsonld";
-
-const MahabirChat = dynamic(() => import("./components/MahabirChat"), { ssr: false });
+import { ChatLazy } from "./components/ChatLazy";
 
 // Default ISR for public SEO pages in the site group.
 export const revalidate = 3600;
@@ -78,7 +76,7 @@ export default async function SiteLayout({
         <Header />
         <Breadcrumb />
         <main>{children}</main>
-        <MahabirChat />
+        <ChatLazy />
         <PwaInstall />
         <Footer />
       </ShopProviders>
