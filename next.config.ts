@@ -44,6 +44,18 @@ const nextConfig: NextConfig = {
     ],
   },
   async headers() {
+    const publicPage = {
+      key: "Cache-Control",
+      value: "public, max-age=0, s-maxage=60, stale-while-revalidate=600",
+    }
+    const privateShell = {
+      key: "Cache-Control",
+      value: "private, max-age=30, stale-while-revalidate=120",
+    }
+    const attendanceShell = {
+      key: "Cache-Control",
+      value: "private, max-age=15, stale-while-revalidate=60",
+    }
     return [
       {
         source: "/_next/static/:path*",
@@ -53,22 +65,16 @@ const nextConfig: NextConfig = {
         source: "/icons/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       },
-      {
-        source: "/shop/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
-      },
-      {
-        source: "/admin/:path*",
-        headers: [{ key: "Cache-Control", value: "private, max-age=30, stale-while-revalidate=120" }],
-      },
-      {
-        source: "/attendance/:path*",
-        headers: [{ key: "Cache-Control", value: "private, max-age=15, stale-while-revalidate=60" }],
-      },
-      {
-        source: "/hr/:path*",
-        headers: [{ key: "Cache-Control", value: "private, max-age=15, stale-while-revalidate=60" }],
-      },
+      { source: "/", headers: [publicPage] },
+      { source: "/shop/:path*", headers: [publicPage] },
+      { source: "/services/:path*", headers: [publicPage] },
+      { source: "/blog/:path*", headers: [publicPage] },
+      { source: "/contact", headers: [publicPage] },
+      { source: "/teams", headers: [publicPage] },
+      { source: "/partners", headers: [publicPage] },
+      { source: "/admin/:path*", headers: [privateShell] },
+      { source: "/attendance/:path*", headers: [attendanceShell] },
+      { source: "/hr/:path*", headers: [attendanceShell] },
     ]
   },
 };

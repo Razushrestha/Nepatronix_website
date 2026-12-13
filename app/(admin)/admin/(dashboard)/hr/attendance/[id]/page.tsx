@@ -1,34 +1,37 @@
 'use client'
 
-import { useEffect, useState, use } from 'react'
 import Link from 'next/link'
+import { use } from 'react'
+import useSWR from 'swr'
 import { useHrPaths } from '@/lib/hr/ui-context'
 import { AttendanceMapLink } from '@/app/attendance/components/AttendanceMap'
+
+type AttendanceRecord = {
+  date: string
+  status: string
+  checkIn?: string
+  lateMinutes?: number
+  lateDeduction?: number
+  checkInLat?: number
+  checkInLng?: number
+  checkOutLat?: number
+  checkOutLng?: number
+}
+
+type AttendanceDetail = {
+  employee?: { fullName: string; employeeCode: string }
+  records: AttendanceRecord[]
+  summary: { present: number; lateMinutes: number; lateDeduction: number; absent: number }
+}
 
 export default function AdminHrEmployeeAttendancePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const paths = useHrPaths()
-  const [data, setData] = useState<{
-    employee?: { fullName: string; employeeCode: string }
-    records: {
-      date: string
-      status: string
-      checkIn?: string
-      lateMinutes?: number
-      lateDeduction?: number
-      checkInLat?: number
-      checkInLng?: number
-      checkOutLat?: number
-      checkOutLng?: number
-    }[]
-    summary: { present: number; lateMinutes: number; lateDeduction: number; absent: number }
-  } | null>(null)
-
-  useEffect(() => {
-    fetch(`/api/hr/attendance?employeeId=${id}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then(setData)
-  }, [id])
+  const { data } = useSWR<AttendanceDetail>(`/api/hr/attendance?employeeId=${id}`, {
+    revalidateOnFocus: false,
+    keepPreviousData: true,
+    dedupingInterval: 8000,
+  })
 
   return (
     <div className="p-6 lg:p-8 space-y-6">

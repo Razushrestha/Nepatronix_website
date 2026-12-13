@@ -31,6 +31,10 @@ if command -v nginx >/dev/null 2>&1; then
     bash deploy/patch-nginx-uploads.sh /etc/nginx/sites-available/nepatronix || \
       bash deploy/patch-nginx-uploads.sh /etc/nginx/conf.d/nepatronix.conf || \
       echo "WARNING: nginx patch failed — run: bash deploy/patch-nginx-uploads.sh"
+  fi
+  if [ -f deploy/patch-nginx-cache.sh ]; then
+    bash deploy/patch-nginx-cache.sh /etc/nginx/conf.d/nepatronix.conf || \
+      echo "WARNING: nginx cache patch failed"
   elif [ -f deploy/nginx-nepatronix.conf ]; then
     sudo cp deploy/nginx-nepatronix.conf /etc/nginx/sites-available/nepatronix
     sudo nginx -t && sudo systemctl reload nginx

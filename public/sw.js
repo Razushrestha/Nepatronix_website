@@ -1,5 +1,5 @@
-const CACHE = "nepatronix-app-v2";
-const PRECACHE = ["/", "/icons/icon-192.png", "/icons/icon-512.png", "/logo.png"];
+const CACHE = "nepatronix-app-v3";
+const PRECACHE = ["/", "/shop", "/icons/icon-192.png", "/icons/icon-512.png", "/logo.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
