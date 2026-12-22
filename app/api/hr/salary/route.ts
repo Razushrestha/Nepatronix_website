@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { connectToDatabase } from '@/lib/mongodb'
 import { requireHrSession } from '@/lib/hr/auth'
 import { HrAttendance, HrEmployee, HrHoliday, getOfficeSettings } from '@/lib/hr/models'
-import { employeeMonthlyWorkload, filterCountableRecords, dateKey, buildLateCalcContext, resolveAttendanceLate } from '@/lib/hr/attendance-utils'
+import { employeeMonthlyWorkload, filterCountableRecords, dateKey, buildLateCalcContext, resolveAttendanceLate, monthPrefixRange } from '@/lib/hr/attendance-utils'
 import { getEffectiveAttendanceStartDate, formatAttendanceStartLabel } from '@/lib/hr/service'
 
 export const runtime = 'nodejs'
@@ -12,23 +12,23 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   await connectToDatabase()
-  const emp = await HrEmployee.findById(session.id).lean()
-  if (!emp) return NextResponse.json({ error: 'Not found' }, { status: 404 })
-
-  const settings = await getOfficeSettings()
-  const attendanceStartDate = getEffectiveAttendanceStartDate(settings)
-
   const now = new Date()
   const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  const dateRange = monthPrefixRange(monthPrefix)
   const monthLabel = now.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'Asia/Kathmandu' })
   const todayKey = dateKey(now)
 
-  const records = await HrAttendance.find({
-    employeeId: emp._id,
-    date: { $regex: `^${monthPrefix}` },
-  }).lean()
+  const [emp, settings, records, holidays] = await Promise.all([
+    HrEmployee.findById(session.id).lean(),
+    getOfficeSettings(),
+    HrAttendance.find({ employeeId: session.id, date: dateRange })
+      .select('date status lateMinutes lateDeduction')
+      .lean(),
+    HrHoliday.find({ date: dateRange }).select('date').lean(),
+  ])
+  if (!emp) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-  const holidays = await HrHoliday.find({ date: { $regex: `^${monthPrefix}` } }).lean()
+  const attendanceStartDate = getEffectiveAttendanceStartDate(settings)
   const holidaySet = new Set(holidays.map((h) => h.date))
   const workload = employeeMonthlyWorkload(emp, holidaySet, now, attendanceStartDate)
   const lateCtx = buildLateCalcContext(emp, settings, holidaySet, now, attendanceStartDate)

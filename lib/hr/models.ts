@@ -358,12 +358,23 @@ const HrTaskSchema = new Schema<HrTaskDoc>(
 
 export const HrTask = makeModel<HrTaskDoc>('HrTask', HrTaskSchema)
 
+let officeSettingsCache: { at: number; doc: HrOfficeSettingsDoc } | null = null
+const OFFICE_SETTINGS_TTL_MS = 30_000
+
+export function invalidateOfficeSettingsCache() {
+  officeSettingsCache = null
+}
+
 export async function getOfficeSettings(): Promise<HrOfficeSettingsDoc> {
+  if (officeSettingsCache && Date.now() - officeSettingsCache.at < OFFICE_SETTINGS_TTL_MS) {
+    return officeSettingsCache.doc
+  }
   let doc = await HrOfficeSettings.findOne().lean<HrOfficeSettingsDoc>()
   if (!doc) {
     const created = await HrOfficeSettings.create({})
     doc = created.toObject() as HrOfficeSettingsDoc
   }
+  officeSettingsCache = { at: Date.now(), doc }
   return doc
 }
 

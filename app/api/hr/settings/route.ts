@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { jsonCached } from '@/lib/http-cache'
 import { connectToDatabase } from '@/lib/mongodb'
 import { requireHrAdmin, requireHrSession } from '@/lib/hr/auth'
-import { getOfficeSettings, HrOfficeSettings } from '@/lib/hr/models'
+import { getOfficeSettings, HrOfficeSettings, invalidateOfficeSettingsCache } from '@/lib/hr/models'
 import { getEffectiveAllowedIps, getEffectiveOfficeCoords, getEffectiveAttendanceStartDate, formatAttendanceStartLabel } from '@/lib/hr/service'
 import { departmentRequiresGps, GPS_EXEMPT_DEPARTMENTS } from '@/lib/hr/constants'
 
@@ -65,6 +65,7 @@ export async function PATCH(req: NextRequest) {
 
     Object.assign(doc, updates)
     await doc.save()
+    invalidateOfficeSettingsCache()
 
     return NextResponse.json({ success: true })
   } catch (err) {

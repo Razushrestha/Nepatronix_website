@@ -3,7 +3,7 @@ export type GpsReading = { latitude: number; longitude: number; accuracy: number
 /**
  * Collect the best GPS fix over several attempts (desktop browsers often start with poor accuracy).
  */
-export function getBestGpsReading(maxWaitMs = 18000): Promise<GpsReading> {
+export function getBestGpsReading(maxWaitMs = 6000): Promise<GpsReading> {
   return new Promise((resolve, reject) => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       reject(new Error('GPS is not supported on this device'))
@@ -32,7 +32,7 @@ export function getBestGpsReading(maxWaitMs = 18000): Promise<GpsReading> {
       if (!best || reading.accuracy < best.accuracy) {
         best = reading
       }
-      if (reading.accuracy <= 150 || Date.now() - started >= maxWaitMs) {
+      if (reading.accuracy <= 350 || Date.now() - started >= maxWaitMs) {
         finish()
       }
     }
@@ -46,13 +46,13 @@ export function getBestGpsReading(maxWaitMs = 18000): Promise<GpsReading> {
         if (best) finish()
         else finish(err)
       },
-      { enableHighAccuracy: true, timeout: maxWaitMs, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: maxWaitMs, maximumAge: 15_000 }
     )
 
     navigator.geolocation.getCurrentPosition(consider, () => {}, {
       enableHighAccuracy: true,
-      timeout: maxWaitMs,
-      maximumAge: 0,
+      timeout: Math.min(maxWaitMs, 4000),
+      maximumAge: 15_000,
     })
   })
 }

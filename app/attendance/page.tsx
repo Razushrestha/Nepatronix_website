@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import dynamic from 'next/dynamic'
 import useSWR from 'swr'
 import Link from 'next/link'
 import { HR_DEPARTMENTS } from '@/lib/hr/constants'
@@ -9,7 +10,11 @@ import { getBestGpsReading } from '@/lib/hr/client-gps'
 import AttendanceSidebar, { type AttendanceView } from './components/AttendanceSidebar'
 import { AttendanceMapEmbed, AttendanceMapLink } from './components/AttendanceMap'
 import ProfileForm from './components/ProfileForm'
-import TaskModule from '@/app/(admin)/components/tasks/TaskModule'
+
+const TaskModule = dynamic(() => import('@/app/(admin)/components/tasks/TaskModule'), {
+  ssr: false,
+  loading: () => <div className="hr-card p-8 text-sm text-slate-500">Loading tasks…</div>,
+})
 
 type User = {
   id: string
@@ -52,6 +57,16 @@ type AttendanceData = {
 }
 
 type OfficeSettings = { startTime: string; endTime: string; officeName?: string }
+
+type TodayPack = {
+  today?: AttendanceData['today']
+  trackingActive?: boolean
+  attendanceStartDate?: string
+  attendanceStartLabel?: string
+  officeName?: string
+  startTime?: string
+  endTime?: string
+}
 
 const STATUS_STYLES: Record<string, string> = {
   present: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -230,59 +245,48 @@ type SalaryData = {
   bankAccount?: string
 }
 
-type TaskItem = {
-  id: string
-  title: string
-  description?: string
-  status: string
-  effectiveStatus?: string
-  completionPercent?: number
-  dueDate?: string
-  createdAt?: string
-}
-
-const TASK_STATUS_STYLES: Record<string, string> = {
-  pending: 'bg-amber-50 text-amber-700 border-amber-200',
-  in_progress: 'bg-blue-50 text-blue-700 border-blue-200',
-  review: 'bg-violet-50 text-violet-700 border-violet-200',
-  completed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  cancelled: 'bg-slate-100 text-slate-500 border-slate-200',
-  overdue: 'bg-red-50 text-red-700 border-red-200',
-}
-
-function EmployeePortal({ user, onLogout }: { user: User; onLogout: () => void }) {
+function EmployeePortal({
+  user,
+  onLogout,
+  todayFallback,
+}: {
+  user: User
+  onLogout: () => void
+  todayFallback?: TodayPack | null
+}) {
   const [view, setView] = useState<AttendanceView>('dashboard')
   const [mobileNav, setMobileNav] = useState(false)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState<'in' | 'out' | null>(null)
 
-  const { data, mutate: load } = useSWR<AttendanceData>('/api/hr/attendance', {
-    refreshInterval: 60000,
+  const { data: punch, mutate: loadToday } = useSWR<TodayPack>('/api/hr/attendance/today', {
+    fallbackData: todayFallback || undefined,
+    revalidateOnMount: !todayFallback,
+    refreshInterval: 30000,
     revalidateOnFocus: false,
   })
-  const { data: settings } = useSWR<OfficeSettings>('/api/hr/settings', { revalidateOnFocus: false })
-  const { data: salary, mutate: loadSalary } = useSWR<SalaryData>('/api/hr/salary', { revalidateOnFocus: false })
-  const { data: tasksRes, mutate: loadTasks } = useSWR<{ tasks?: TaskItem[] }>('/api/tasks?limit=50', {
-    revalidateOnFocus: false,
-  })
-  const tasks = tasksRes?.tasks || []
-  const { data: leaveData } = useSWR<{ requests: unknown[]; balance: unknown }>(
-    '/api/hr/leave',
+  const { data, mutate: load } = useSWR<AttendanceData>(
+    view === 'attendance' ? '/api/hr/attendance' : null,
     { revalidateOnFocus: false }
   )
-
-  useEffect(() => {
-    if (view === 'salary') loadSalary()
-    if (view === 'task') loadTasks()
-  }, [view, loadSalary, loadTasks])
+  const settings: OfficeSettings | undefined = punch
+    ? { startTime: punch.startTime || '', endTime: punch.endTime || '', officeName: punch.officeName }
+    : undefined
+  const { data: salary } = useSWR<SalaryData>(view === 'salary' ? '/api/hr/salary' : null, {
+    revalidateOnFocus: false,
+  })
+  const { data: leaveData } = useSWR<{ requests: unknown[]; balance: unknown }>(
+    view === 'dashboard' ? '/api/hr/leave' : null,
+    { revalidateOnFocus: false, dedupingInterval: 30000 }
+  )
 
   async function check(action: 'in' | 'out') {
     setBusy(action)
     setMsg('')
     setErr('')
     try {
-      setMsg('Locating you — please allow GPS and wait a few seconds…')
+      setMsg('Getting location…')
       const payload = await getBestGpsReading()
       const res = await fetch(`/api/hr/attendance/check-${action === 'in' ? 'in' : 'out'}`, {
         method: 'POST',
@@ -294,7 +298,8 @@ function EmployeePortal({ user, onLogout }: { user: User; onLogout: () => void }
       if (!res.ok) setErr(data.error || 'Failed')
       else {
         setMsg(data.message || (action === 'in' ? 'Checked in successfully!' : 'Checked out successfully!'))
-        load()
+        loadToday()
+        if (view === 'attendance') load()
       }
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Location error')
@@ -302,17 +307,13 @@ function EmployeePortal({ user, onLogout }: { user: User; onLogout: () => void }
     setBusy(null)
   }
 
-  const today = data?.today
-  const trackingActive = data?.trackingActive !== false
+  const today = punch?.today || data?.today
+  const trackingActive = punch?.trackingActive !== false && data?.trackingActive !== false
   const statusKey = today?.status || (trackingActive ? 'absent' : 'not_started')
   const statusStyle = STATUS_STYLES[statusKey] || STATUS_STYLES.absent
   const canCheckIn =
     trackingActive && today && !today.checkIn && !['weekly_off', 'holiday', 'leave', 'not_started'].includes(statusKey)
   const canCheckOut = trackingActive && today?.checkIn && !today?.checkOut
-
-  const openTasks = tasks.filter(
-    (t) => t.status !== 'completed' && t.status !== 'cancelled'
-  ).length
 
   const titles: Record<AttendanceView, string> = {
     dashboard: 'Dashboard',
@@ -357,16 +358,36 @@ function EmployeePortal({ user, onLogout }: { user: User; onLogout: () => void }
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-5xl w-full mx-auto space-y-6">
-          {!trackingActive && data?.attendanceStartLabel && (
+          {!trackingActive && (punch?.attendanceStartLabel || data?.attendanceStartLabel) && (
             <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
-              <strong>Attendance starts {data.attendanceStartLabel}</strong> (Shrawan 1). Until then, check-in is disabled and past days are not counted toward salary or deductions.
+              <strong>Attendance starts {punch?.attendanceStartLabel || data?.attendanceStartLabel}</strong> (Shrawan 1). Until then, check-in is disabled and past days are not counted toward salary or deductions.
             </div>
           )}
           {view === 'dashboard' && (
             <>
               <div className="hr-card">
                 <h2 className="text-lg font-bold text-slate-900">Welcome back, {user.fullName.split(' ')[0]}</h2>
-                <p className="text-sm text-slate-500 mt-1">Here is your overview for today.</p>
+                <p className="text-sm text-slate-500 mt-1">Check in here — you do not need to wait for the full month to load.</p>
+                <div className="mt-4 flex flex-col sm:flex-row gap-3">
+                  <button
+                    type="button"
+                    onClick={() => check('in')}
+                    disabled={busy !== null || !canCheckIn}
+                    className="hr-btn flex-1 py-3.5 text-base disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {busy === 'in' ? 'Checking in…' : today?.checkIn ? '✓ Already checked in' : trackingActive ? 'Check in now' : 'Opens Shrawan 1'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => check('out')}
+                    disabled={busy !== null || !canCheckOut}
+                    className="hr-btn-secondary flex-1 py-3.5 text-base disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {busy === 'out' ? 'Checking out…' : today?.checkOut ? '✓ Already checked out' : 'Check out'}
+                  </button>
+                </div>
+                {msg && <div className="mt-3"><Alert type={msg.includes('Locating') ? 'info' : 'success'}>{msg}</Alert></div>}
+                {err && <div className="mt-3"><Alert type="error">{err}</Alert></div>}
               </div>
 
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -376,13 +397,13 @@ function EmployeePortal({ user, onLogout }: { user: User; onLogout: () => void }
                   <p className="text-[10px] text-[#C1121F] mt-2 font-medium">View attendance →</p>
                 </button>
                 <button type="button" onClick={() => setView('salary')} className="hr-card text-left hover:shadow-md transition-shadow">
-                  <p className="text-xs text-slate-500">Estimated net ({salary?.month || 'this month'})</p>
-                  <p className="text-lg font-bold text-[#C1121F] mt-1">NPR {salary?.estimatedNet?.toLocaleString() ?? '—'}</p>
-                  <p className="text-[10px] text-slate-400 mt-2">After late deductions</p>
+                  <p className="text-xs text-slate-500">Salary</p>
+                  <p className="text-lg font-bold text-[#C1121F] mt-1">Open</p>
+                  <p className="text-[10px] text-slate-400 mt-2">Loads when you open it</p>
                 </button>
                 <button type="button" onClick={() => setView('task')} className="hr-card text-left hover:shadow-md transition-shadow">
-                  <p className="text-xs text-slate-500">Open tasks</p>
-                  <p className="text-lg font-bold text-slate-900 mt-1">{openTasks}</p>
+                  <p className="text-xs text-slate-500">Tasks</p>
+                  <p className="text-lg font-bold text-slate-900 mt-1">Open</p>
                   <p className="text-[10px] text-[#C1121F] mt-2 font-medium">View tasks →</p>
                 </button>
                 <div className="hr-card">
@@ -415,29 +436,6 @@ function EmployeePortal({ user, onLogout }: { user: User; onLogout: () => void }
                 </div>
               )}
 
-              {tasks.length > 0 && (
-                <div className="hr-card">
-                  <h3 className="font-semibold text-slate-900 mb-3">Recent tasks</h3>
-                  <div className="divide-y divide-slate-100">
-                    {tasks.slice(0, 3).map((t) => {
-                      const s = t.effectiveStatus || t.status
-                      return (
-                        <button
-                          type="button"
-                          key={t.id}
-                          onClick={() => setView('task')}
-                          className="w-full py-3 flex justify-between items-center gap-3 text-sm text-left hover:opacity-80"
-                        >
-                          <span className="font-medium text-slate-800">{t.title}</span>
-                          <span className={`text-xs font-medium capitalize px-2 py-1 rounded-full border ${TASK_STATUS_STYLES[s] || TASK_STATUS_STYLES.pending}`}>
-                            {s.replace(/_/g, ' ')}
-                          </span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
             </>
           )}
 
@@ -660,18 +658,25 @@ function EmployeePortal({ user, onLogout }: { user: User; onLogout: () => void }
 
 export default function AttendancePage() {
   const [user, setUser] = useState<User | null>(null)
+  const [todayFallback, setTodayFallback] = useState<TodayPack | null>(null)
   const [checking, setChecking] = useState(true)
 
   function refreshSession() {
     setChecking(true)
-    fetch('/api/hr/me', { credentials: 'same-origin' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        setUser(d?.user || null)
+    Promise.all([
+      fetch('/api/hr/me', { credentials: 'same-origin' }),
+      fetch('/api/hr/attendance/today', { credentials: 'same-origin' }),
+    ])
+      .then(async ([meRes, todayRes]) => {
+        const me = meRes.ok ? await meRes.json() : null
+        const today = todayRes.ok ? await todayRes.json() : null
+        setUser(me?.user || null)
+        setTodayFallback(today)
         setChecking(false)
       })
       .catch(() => {
         setUser(null)
+        setTodayFallback(null)
         setChecking(false)
       })
   }
@@ -696,5 +701,5 @@ export default function AttendancePage() {
 
   if (!user) return <LoginForm onSuccess={refreshSession} />
 
-  return <EmployeePortal user={user} onLogout={logout} />
+  return <EmployeePortal user={user} onLogout={logout} todayFallback={todayFallback} />
 }

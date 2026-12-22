@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { jsonCached } from '@/lib/http-cache'
 import { connectToDatabase } from '@/lib/mongodb'
-import { requireHrSession, requireHrAdmin } from '@/lib/hr/auth'
+import { requireHrSession } from '@/lib/hr/auth'
 import { HrAttendance, HrEmployee, HrHoliday, getOfficeSettings } from '@/lib/hr/models'
-import { dateKey, filterCountableRecords, resolveDayAttendanceStatus, toEmployeeSchedule, buildLateCalcContext, resolveAttendanceLate } from '@/lib/hr/attendance-utils'
+import { dateKey, filterCountableRecords, resolveDayAttendanceStatus, toEmployeeSchedule, buildLateCalcContext, resolveAttendanceLate, monthPrefixRange } from '@/lib/hr/attendance-utils'
 import { getEffectiveAttendanceStartDate, formatAttendanceStartLabel } from '@/lib/hr/service'
 
 export const runtime = 'nodejs'
@@ -21,28 +21,27 @@ export async function GET(req: NextRequest) {
     ? employeeId
     : session.id
 
-  const emp = await HrEmployee.findById(targetId).lean()
-  if (!emp) return NextResponse.json({ error: 'Not found' }, { status: 404 })
-
-  const settings = await getOfficeSettings()
-  const attendanceStartDate = getEffectiveAttendanceStartDate(settings)
-
-  const schedule = toEmployeeSchedule(emp)
-
   const now = new Date()
   const [y, m] = month
     ? month.split('-').map(Number)
     : [now.getFullYear(), now.getMonth() + 1]
   const prefix = `${y}-${String(m).padStart(2, '0')}`
+  const dateRange = monthPrefixRange(prefix)
 
-  const records = await HrAttendance.find({
-    employeeId: emp._id,
-    date: { $regex: `^${prefix}` },
-  })
-    .sort({ date: 1 })
-    .lean()
+  const [emp, settings, records, holidays] = await Promise.all([
+    HrEmployee.findById(targetId).lean(),
+    getOfficeSettings(),
+    HrAttendance.find({ employeeId: targetId, date: dateRange })
+      .select('date status checkIn checkOut lateMinutes lateDeduction checkInLat checkInLng checkOutLat checkOutLng scheduledStart scheduledEnd')
+      .sort({ date: 1 })
+      .lean(),
+    HrHoliday.find({ date: dateRange }).select('date').lean(),
+  ])
+  if (!emp) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-  const holidays = await HrHoliday.find({ date: { $regex: `^${prefix}` } }).lean()
+  const attendanceStartDate = getEffectiveAttendanceStartDate(settings)
+
+  const schedule = toEmployeeSchedule(emp)
   const holidaySet = new Set(holidays.map((h) => h.date))
   const refDate = new Date(y, m - 1, 15)
   const lateCtx = buildLateCalcContext(emp, settings, holidaySet, refDate, attendanceStartDate)

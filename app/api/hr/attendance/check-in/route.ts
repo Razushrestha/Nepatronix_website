@@ -14,6 +14,7 @@ import {
   countWorkingDaysInMonth,
   dateKey,
   isScheduledWorkday,
+  monthPrefixRange,
   scheduledHoursForType,
   toEmployeeSchedule,
 } from '@/lib/hr/attendance-utils'
@@ -37,15 +38,18 @@ export async function POST(req: NextRequest) {
     const lng = body.longitude != null ? Number(body.longitude) : undefined
     const accuracy = body.accuracy != null ? Number(body.accuracy) : undefined
 
-    const emp = await HrEmployee.findById(session.id).lean()
-    if (!emp) return NextResponse.json({ error: 'Employee not found' }, { status: 404 })
-
     const loc = requireGpsCoordinates(lat, lng)
     if (!loc.ok) return NextResponse.json({ error: loc.error }, { status: 403 })
 
     const now = new Date()
     const today = dateKey(now)
-    const settings = await getOfficeSettings()
+
+    const [emp, settings] = await Promise.all([
+      HrEmployee.findById(session.id).lean(),
+      getOfficeSettings(),
+    ])
+    if (!emp) return NextResponse.json({ error: 'Employee not found' }, { status: 404 })
+
     const attendanceStartDate = getEffectiveAttendanceStartDate(settings)
 
     if (today < attendanceStartDate) {
@@ -63,22 +67,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Today is not a scheduled work day for you' }, { status: 400 })
     }
 
-    const holiday = await HrHoliday.findOne({ date: today }).lean()
+    const [holiday, approvedLeave, existing] = await Promise.all([
+      HrHoliday.findOne({ date: today }).select('_id').lean(),
+      HrLeaveRequest.findOne({
+        employeeId: emp._id,
+        status: 'approved',
+        fromDate: { $lte: today },
+        toDate: { $gte: today },
+      })
+        .select('_id')
+        .lean(),
+      HrAttendance.findOne({ employeeId: emp._id, date: today }),
+    ])
     if (holiday) {
       return NextResponse.json({ error: 'Today is a public holiday' }, { status: 400 })
     }
-
-    const approvedLeave = await HrLeaveRequest.findOne({
-      employeeId: emp._id,
-      status: 'approved',
-      fromDate: { $lte: today },
-      toDate: { $gte: today },
-    }).lean()
     if (approvedLeave) {
       return NextResponse.json({ error: 'You are on approved leave today' }, { status: 400 })
     }
 
-    let record = await HrAttendance.findOne({ employeeId: emp._id, date: today })
+    let record = existing
     if (record?.checkIn) {
       return NextResponse.json({ error: 'Already checked in today' }, { status: 400 })
     }
@@ -87,19 +95,24 @@ export async function POST(req: NextRequest) {
     const lateMinutes = calcLateMinutes(now, scheduledStart, settings.graceMinutes || 0)
     const year = now.getFullYear()
     const month = now.getMonth()
-    const holidays = await HrHoliday.find({
-      date: { $regex: `^${year}-${String(month + 1).padStart(2, '0')}` },
-    }).lean()
-    const holidaySet = new Set(holidays.map((h) => h.date))
-    const workingDays = countWorkingDaysInMonth(
-      year,
-      month,
-      schedule,
-      holidaySet,
-      attendanceStartDate.slice(0, 7) === `${year}-${String(month + 1).padStart(2, '0')}` ? attendanceStartDate : undefined
-    )
-    const hours = scheduledHoursForType(emp.employmentType, emp.scheduledHoursPerDay)
-    const lateDeduction = calcLateDeduction(lateMinutes, emp.monthlyPay, workingDays, hours)
+    let lateDeduction = 0
+    if (lateMinutes > 0) {
+      const holidays = await HrHoliday.find({
+        date: monthPrefixRange(`${year}-${String(month + 1).padStart(2, '0')}`),
+      })
+        .select('date')
+        .lean()
+      const holidaySet = new Set(holidays.map((h) => h.date))
+      const workingDays = countWorkingDaysInMonth(
+        year,
+        month,
+        schedule,
+        holidaySet,
+        attendanceStartDate.slice(0, 7) === `${year}-${String(month + 1).padStart(2, '0')}` ? attendanceStartDate : undefined
+      )
+      const hours = scheduledHoursForType(emp.employmentType, emp.scheduledHoursPerDay)
+      lateDeduction = calcLateDeduction(lateMinutes, emp.monthlyPay, workingDays, hours)
+    }
 
     const ip = getRequestIp(req)
     const office = getEffectiveOfficeCoords(settings)

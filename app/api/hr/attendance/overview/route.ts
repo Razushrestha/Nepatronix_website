@@ -3,7 +3,7 @@ import { jsonCached } from '@/lib/http-cache'
 import { connectToDatabase } from '@/lib/mongodb'
 import { requireHrAdmin } from '@/lib/hr/auth'
 import { HrAttendance, HrEmployee, HrHoliday, getOfficeSettings } from '@/lib/hr/models'
-import { dateKey, employeeMonthlyWorkload, isCountableAttendanceDate, buildLateCalcContext, resolveAttendanceLate } from '@/lib/hr/attendance-utils'
+import { dateKey, employeeMonthlyWorkload, isCountableAttendanceDate, buildLateCalcContext, resolveAttendanceLate, monthPrefixRange } from '@/lib/hr/attendance-utils'
 import { getEffectiveAttendanceStartDate, formatAttendanceStartLabel } from '@/lib/hr/service'
 import type { HrDepartment } from '@/lib/hr/constants'
 
@@ -165,15 +165,18 @@ export async function GET(req: NextRequest) {
     const employees = filteredEmployees
     const today = isCurrentMonth ? dateKey(new Date()) : null
 
-    const holidays = await HrHoliday.find({ date: { $regex: `^${monthPrefix}` } }).lean()
+    const dateRange = monthPrefixRange(monthPrefix)
+    const holidays = await HrHoliday.find({ date: dateRange }).select('date').lean()
     const holidaySet = new Set(holidays.map((h) => h.date))
 
     const empIds = employees.map((e) => e._id)
     const records = empIds.length
       ? await HrAttendance.find({
           employeeId: { $in: empIds },
-          date: { $regex: `^${monthPrefix}` },
-        }).lean()
+          date: dateRange,
+        })
+          .select('employeeId date status lateMinutes lateDeduction')
+          .lean()
       : []
 
     type Summary = {

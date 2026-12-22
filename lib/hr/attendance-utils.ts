@@ -98,6 +98,17 @@ export function dateKey(date: Date): string {
   return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`
 }
 
+/** Inclusive start / exclusive end for YYYY-MM attendance `date` strings. Uses the date index. */
+export function monthPrefixRange(prefix: string) {
+  const [y, m] = prefix.split('-').map(Number)
+  const nextM = m === 12 ? 1 : m + 1
+  const nextY = m === 12 ? y + 1 : y
+  return {
+    $gte: `${prefix}-01`,
+    $lt: `${nextY}-${String(nextM).padStart(2, '0')}-01`,
+  }
+}
+
 /** Scheduled weekly off (Sat+Sun for office; Sat + chosen day for STEM tutors). */
 export function isEmployeeWeeklyOff(date: Date, schedule: EmployeeSchedule): boolean {
   const wd = weekdayKey(date)

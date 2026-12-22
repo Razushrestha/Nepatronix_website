@@ -24,14 +24,16 @@ export async function POST(req: NextRequest) {
     const lng = body.longitude != null ? Number(body.longitude) : undefined
     const accuracy = body.accuracy != null ? Number(body.accuracy) : undefined
 
-    const emp = await HrEmployee.findById(session.id).lean()
-    if (!emp) return NextResponse.json({ error: 'Employee not found' }, { status: 404 })
-
     const loc = requireGpsCoordinates(lat, lng)
     if (!loc.ok) return NextResponse.json({ error: loc.error }, { status: 403 })
 
-    const settings = await getOfficeSettings()
     const today = dateKey(new Date())
+    const [emp, settings, record] = await Promise.all([
+      HrEmployee.findById(session.id).select('_id').lean(),
+      getOfficeSettings(),
+      HrAttendance.findOne({ employeeId: session.id, date: today }),
+    ])
+    if (!emp) return NextResponse.json({ error: 'Employee not found' }, { status: 404 })
     const attendanceStartDate = getEffectiveAttendanceStartDate(settings)
     if (today < attendanceStartDate) {
       return NextResponse.json(
@@ -42,7 +44,6 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const record = await HrAttendance.findOne({ employeeId: emp._id, date: today })
     if (!record?.checkIn) {
       return NextResponse.json({ error: 'Check in first before checking out' }, { status: 400 })
     }
