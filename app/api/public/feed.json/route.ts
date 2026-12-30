@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { connectToDatabase } from '@/lib/mongodb'
 import { Post, Course } from '@/lib/models'
-import { COMPONENT_CATALOG, catalogImageAbs } from '@/lib/shop/component-catalog'
+import { getSeoShopCatalog } from '@/lib/shop/seo-catalog'
 import { resolveImageUrl, type ContentImage } from '@/lib/content-image'
 import { blogBodyToPlainText } from '@/lib/portable-text'
 
@@ -65,7 +65,7 @@ function iso(d: Date | string | undefined) {
 }
 
 export async function GET() {
-  const { posts, courses } = await loadFeedData()
+  const [{ posts, courses }, catalog] = await Promise.all([loadFeedData(), getSeoShopCatalog()])
 
   const feed = {
     version: '1.0',
@@ -146,13 +146,35 @@ export async function GET() {
       deliveryDays: 2,
       currency: 'NPR',
       location: 'Kupondole, Lalitpur, Nepal',
-      products: COMPONENT_CATALOG.map((c) => ({
-        name: c.name,
-        skuPrefix: c.skuHint,
-        category: c.category,
-        description: c.shortDescription,
-        image: catalogImageAbs(c, SITE),
-        keywords: c.keywords,
+      productCount: catalog.products.length,
+      categories: catalog.categories,
+      products: catalog.products.map((p) => ({
+        sku: p.sku,
+        skuPrefix: p.sku,
+        slug: p.slug,
+        name: p.name,
+        url: p.url,
+        category: p.category,
+        categoryLabel: p.categoryLabel,
+        description: p.shortDescription,
+        shortDescription: p.shortDescription,
+        fullDescription: p.description,
+        price: {
+          amount: p.priceNpr,
+          currency: p.currency,
+          formatted: p.priceLabel,
+          ...(p.compareAtPriceNpr ? { compareAtAmount: p.compareAtPriceNpr } : {}),
+        },
+        availability: p.availability,
+        inStock: p.availability === 'InStock',
+        stock: p.stock,
+        unit: p.unit,
+        image: p.image,
+        images: p.images,
+        imageAlt: p.imageAlt,
+        keywords: p.keywords,
+        specifications: p.specifications || undefined,
+        faqs: p.faqs.length ? p.faqs : undefined,
       })),
     },
     sitemap: `${SITE}/sitemap.xml`,

@@ -20,6 +20,8 @@
     "seed:testimonials": "node scripts/seed-testimonials.mjs",
     "seed:shop": "node scripts/seed-shop.mjs",
     "seed:shop:catalog": "node scripts/crawl-shop-catalog.mjs",
+    "seed:shop:himalayan": "node scripts/crawl-himalayan-shop.mjs",
+    "clean:shop:images": "python scripts/clean-shop-images.py",
     "fix:office-address": "node scripts/fix-office-address.mjs",
     "db:export": "node scripts/db-export.mjs",
     "db:export:blog": "node scripts/db-export.mjs --collections=posts,galleries,teammembers,courses,coursepdfs,coursevideos,uploads.files,uploads.chunks",

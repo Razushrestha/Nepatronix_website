@@ -3,6 +3,7 @@ import { connectToDatabase } from '@/lib/mongodb'
 import { ShopOrder, ShopProduct } from '@/lib/models'
 import { SHOP_CATEGORIES, type ShopCategory } from '@/lib/shop/constants'
 import { findComponentSeo, type ComponentSeo } from '@/lib/shop/component-catalog'
+import { enrichOrderItemsList } from '@/lib/shop/order-items'
 
 export type PublicProduct = {
   sku: string
@@ -50,22 +51,38 @@ function publicImageUrl(url: string, version: number) {
   return served
 }
 
+function cleanProductText(raw: unknown): string {
+  return String(raw || '')
+    .replace(/&Prime;/g, '″')
+    .replace(/&prime;/g, '′')
+    .replace(/&ldquo;|&rdquo;/g, '"')
+    .replace(/&lsquo;|&rsquo;/g, "'")
+    .replace(/&plusmn;/gi, '±')
+    .replace(/&bull;/gi, '•')
+    .replace(/&nbsp;/gi, ' ')
+}
+
 function mapProduct(doc: Record<string, unknown>): PublicProduct {
   const sku = String(doc.sku || '')
-  const name = String(doc.name || '')
+  const name = cleanProductText(doc.name).trim()
   const seo: ComponentSeo | undefined = findComponentSeo(sku, name)
   const listed = Array.isArray(doc.images)
     ? (doc.images as unknown[]).map(asImage).filter((i): i is { url: string; alt?: string } => Boolean(i))
     : []
   const front = asImage(doc.frontImage) || listed[0] || (seo ? { url: seo.image, alt: seo.imageAlt } : null)
   const back = asImage(doc.backImage) || (listed[1]?.url !== front?.url ? listed[1] : undefined)
-  const images = [front, back].filter((i): i is { url: string; alt?: string } => Boolean(i?.url))
+  const seenUrls = new Set<string>()
+  const images = [front, back, ...listed].filter((i): i is { url: string; alt?: string } => {
+    if (!i?.url || seenUrls.has(i.url)) return false
+    seenUrls.add(i.url)
+    return true
+  })
   const imageUrl = front?.url || seo?.image || '/shop-placeholder.svg'
   const updated = doc.updatedAt ? new Date(String(doc.updatedAt)).getTime() : 0
   const withVersion = (url: string) => publicImageUrl(url, updated)
-  const dbShort = String(doc.shortDescription || '').trim()
-  const dbDesc = String(doc.description || '').replace(/<[^>]+>/g, ' ').trim()
-  const dbSpecs = String(doc.specifications || '').trim()
+  const dbShort = cleanProductText(doc.shortDescription).trim()
+  const dbDesc = cleanProductText(doc.description).replace(/<[^>]+>/g, ' ').trim()
+  const dbSpecs = cleanProductText(doc.specifications).trim()
   return {
     sku,
     name: name || seo?.name || '',
@@ -103,49 +120,70 @@ function mapProduct(doc: Record<string, unknown>): PublicProduct {
   }
 }
 
-const loadAllPublishedProducts = unstable_cache(
-  async () => {
+export async function listPublishedProducts(category?: string, q?: string) {
+  await connectToDatabase()
+  const filter: Record<string, unknown> = { status: 'published' }
+  if (category && SHOP_CATEGORIES.some((c) => c.value === category)) {
+    filter.category = category
+  }
+  const query = (q || '').trim()
+  if (query) {
+    const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const rx = new RegExp(escaped, 'i')
+    filter.$or = [
+      { name: rx },
+      { sku: rx },
+      { shortDescription: rx },
+      { description: rx },
+      { specifications: rx },
+    ]
+  }
+  const docs = await ShopProduct.find(filter).sort({ featured: -1, name: 1 }).lean()
+  return (docs as Record<string, unknown>[]).map(mapProduct)
+}
+
+const getCachedProductBySlug = unstable_cache(
+  async (slug: string) => {
     await connectToDatabase()
-    const docs = await ShopProduct.find({ status: 'published' }).sort({ featured: -1, name: 1 }).lean()
-    return (docs as Record<string, unknown>[]).map(mapProduct)
+    const doc = await ShopProduct.findOne({ slug, status: 'published' }).lean()
+    return doc ? mapProduct(doc as Record<string, unknown>) : null
   },
-  ['shop-all-published'],
+  ['shop-product-detail-v2'],
   { revalidate: 60, tags: ['shop'] }
 )
 
-export async function listPublishedProducts(category?: string, q?: string) {
-  const all = await loadAllPublishedProducts()
-  let rows = all
-  if (category && SHOP_CATEGORIES.some((c) => c.value === category)) {
-    rows = rows.filter((p) => p.category === category)
-  }
-  const query = (q || '').trim().toLowerCase()
-  if (query) {
-    rows = rows.filter((p) =>
-      [p.name, p.sku, p.shortDescription, p.description, p.specifications].some((v) =>
-        String(v || '').toLowerCase().includes(query)
-      )
-    )
-  }
-  return rows
-}
-
 export async function getPublishedProduct(slug: string) {
-  const all = await loadAllPublishedProducts()
-  return all.find((p) => p.slug === slug) || null
+  if (!slug) return null
+  return getCachedProductBySlug(slug)
 }
 
 export async function getPublicOrder(orderId: string) {
   await connectToDatabase()
   const order = await ShopOrder.findOne({ orderId }).lean()
   if (!order) return null
-  const o = order as Record<string, unknown>
+  const o = JSON.parse(JSON.stringify(order)) as Record<string, unknown>
+  await enrichOrderItemsList([o])
   return {
     orderId: String(o.orderId),
     name: String(o.name),
     email: String(o.email),
-    fulfillment: String(o.fulfillment || 'pickup'),
+    phone: String(o.phone || ''),
+    secondaryPhone: String(o.secondaryPhone || ''),
+    city: String(o.city || ''),
+    deliveryLocation: String(o.deliveryLocation || ''),
+    landmark: String(o.landmark || ''),
+    buyerPan: String(o.buyerPan || ''),
+    buyerAddress: String(o.buyerAddress || ''),
+    notes: String(o.notes || ''),
+    fulfillment: 'delivery',
     status: String(o.status),
+    subtotalNpr: o.subtotalNpr != null ? Number(o.subtotalNpr) : undefined,
+    discountType: String(o.discountType || 'amount'),
+    discountValue: Number(o.discountValue) || 0,
+    discountNpr: Number(o.discountNpr) || 0,
+    vatEnabled: Boolean(o.vatEnabled),
+    vatPercent: Number(o.vatPercent) || 13,
+    vatNpr: Number(o.vatNpr) || 0,
     totalNpr: Number(o.totalNpr) || 0,
     items: Array.isArray(o.items) ? o.items : [],
     emailSent: Boolean(o.resendId),

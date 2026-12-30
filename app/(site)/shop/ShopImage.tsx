@@ -4,6 +4,7 @@ export function ShopImage({
   src,
   alt,
   fill,
+  priority,
   className = "object-contain p-4",
 }: {
   src: string;
@@ -18,6 +19,8 @@ export function ShopImage({
     <img
       src={src}
       alt={alt}
+      loading={priority ? "eager" : "lazy"}
+      decoding="async"
       className={fill ? `absolute inset-0 h-full w-full ${className}` : className}
       onError={(e) => {
         const el = e.currentTarget

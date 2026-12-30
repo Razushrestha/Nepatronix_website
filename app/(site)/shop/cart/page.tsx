@@ -28,7 +28,14 @@ export default function CartPage() {
                     {line.name}
                   </Link>
                   <p className="text-[11px] uppercase tracking-wider text-[#0a3d62]">{line.sku}</p>
-                  <p className="mt-1 text-sm font-semibold text-[#C1121F]">{formatNpr(line.priceNpr)}</p>
+                  <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="text-xs text-slate-500">
+                      Unit price: <span className="font-semibold text-[#020617]">{formatNpr(line.priceNpr)}</span>
+                    </p>
+                    <p className="text-sm font-bold text-[#C1121F]">
+                      {line.qty} × {formatNpr(line.priceNpr)} = {formatNpr(line.priceNpr * line.qty)}
+                    </p>
+                  </div>
                   <div className="mt-2 flex items-center gap-2">
                     <input
                       type="number"

@@ -57,11 +57,21 @@ const nextConfig: NextConfig = {
       key: "Cache-Control",
       value: "private, max-age=15, stale-while-revalidate=60",
     }
+    const isProd = process.env.NODE_ENV === "production"
     return [
-      {
-        source: "/_next/static/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
-      },
+      ...(isProd
+        ? [
+            {
+              source: "/_next/static/:path*",
+              headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+            },
+          ]
+        : [
+            {
+              source: "/_next/static/:path*",
+              headers: [{ key: "Cache-Control", value: "no-store, must-revalidate" }],
+            },
+          ]),
       {
         source: "/icons/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],

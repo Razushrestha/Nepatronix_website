@@ -9,4 +9,7 @@ build/
 *.node
 .github/
 data/nepatronix-dump/
+public/shop/hs/
+data/himalayan-products.json
+data/shopproducts.json
 

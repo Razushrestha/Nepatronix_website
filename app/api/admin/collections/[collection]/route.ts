@@ -9,6 +9,7 @@ import { hashPassword } from '@/lib/auth'
 import { postLinkToFacebook, isFacebookConfigured } from '@/lib/facebook'
 import { prepareShopProductBody } from '@/lib/shop/prepare-product'
 import { persistShopImages } from '@/lib/shop/persist-image'
+import { enrichOrderItemsList } from '@/lib/shop/order-items'
 
 async function maybeShareToFacebook(post: {
   _id: unknown
@@ -89,8 +90,13 @@ export async function GET(
     Model.countDocuments(filter),
   ])
 
+  const serializedItems = JSON.parse(JSON.stringify(items)) as Record<string, unknown>[]
+  if (collection === 'shoporders') {
+    await enrichOrderItemsList(serializedItems)
+  }
+
   return jsonCached({
-    items: JSON.parse(JSON.stringify(items)),
+    items: serializedItems,
     total,
     page,
     pages: Math.ceil(total / limit) || 1,

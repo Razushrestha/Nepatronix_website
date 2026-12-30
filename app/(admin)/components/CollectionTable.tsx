@@ -4,7 +4,10 @@ import useSWR from 'swr'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { CollectionConfig } from '@/lib/admin-collections'
+import { formatNpr } from '@/lib/shop/constants'
 import { fetcher, StatusBadge, formatDate, Spinner, adminInput, adminCard, adminHeading, adminSubtext } from './ui'
+
+type OrderLineItem = { sku?: string; name?: string; qty?: number; priceNpr?: number; imageUrl?: string }
 
 type Row = Record<string, unknown>
 
@@ -69,7 +72,18 @@ export default function CollectionTable({ config }: { config: CollectionConfig }
       cols
         .map((c) => {
           const v = getVal(r, c.key)
-          const s = v == null ? '' : String(v)
+          let s = ''
+          if (c.type === 'order_items' && Array.isArray(v)) {
+            s = (v as OrderLineItem[])
+              .map((it) => {
+                const qty = Number(it.qty) || 0
+                const price = Number(it.priceNpr) || 0
+                return `${it.name || it.sku || 'Item'}${it.sku ? ` (${it.sku})` : ''} x${qty} @ ${formatNpr(price)} = ${formatNpr(qty * price)}`
+              })
+              .join('; ')
+          } else {
+            s = v == null ? '' : String(v)
+          }
           return `"${s.replace(/"/g, '""')}"`
         })
         .join(',')
@@ -207,6 +221,52 @@ export default function CollectionTable({ config }: { config: CollectionConfig }
                               <span className={v ? 'text-green-600' : 'text-slate-400'}>{v ? 'Yes' : 'No'}</span>
                             ) : c.type === 'email' ? (
                               <span className="text-slate-500">{(v as string) || '—'}</span>
+                            ) : c.type === 'currency_npr' ? (
+                              <span className="font-semibold text-[#C1121F] whitespace-nowrap">
+                                {v == null || v === '' ? '—' : formatNpr(Number(v))}
+                              </span>
+                            ) : c.type === 'order_items' ? (
+                              Array.isArray(v) && v.length > 0 ? (
+                                <div className="min-w-[260px] max-w-[380px] space-y-1.5">
+                                  {(v as OrderLineItem[]).slice(0, 3).map((it, idx) => {
+                                    const qty = Number(it.qty) || 0
+                                    const price = Number(it.priceNpr) || 0
+                                    return (
+                                      <div key={`${it.sku || idx}-${idx}`} className="flex items-center justify-between gap-2 text-xs">
+                                        <span className="flex min-w-0 items-center gap-1.5 font-medium text-slate-800" title={`${it.name || ''} (${it.sku || ''})`}>
+                                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                                          <img
+                                            src={it.imageUrl || '/shop-placeholder.svg'}
+                                            alt=""
+                                            className="h-6 w-6 shrink-0 rounded border border-slate-200 bg-white object-contain p-0.5"
+                                            onError={(e) => {
+                                              e.currentTarget.src = '/shop-placeholder.svg'
+                                            }}
+                                          />
+                                          <span className="inline-block shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-[#0a3d62]">
+                                            {qty}×
+                                          </span>
+                                          <span className="truncate">{it.name || it.sku || 'Component'}</span>
+                                        </span>
+                                        <span className="shrink-0 text-[11px] text-slate-500">
+                                          {formatNpr(price)} <span className="font-semibold text-slate-700">({formatNpr(qty * price)})</span>
+                                        </span>
+                                      </div>
+                                    )
+                                  })}
+                                  {(v as OrderLineItem[]).length > 3 && (
+                                    <p className="text-[11px] font-medium text-[#0a3d62]">
+                                      +{(v as OrderLineItem[]).length - 3} more component{(v as OrderLineItem[]).length - 3 > 1 ? 's' : ''}
+                                    </p>
+                                  )}
+                                  <p className="text-[11px] text-slate-400">
+                                    {(v as OrderLineItem[]).length} item{(v as OrderLineItem[]).length > 1 ? 's' : ''} ·{' '}
+                                    {(v as OrderLineItem[]).reduce((sum, it) => sum + (Number(it.qty) || 0), 0)} total qty
+                                  </p>
+                                </div>
+                              ) : (
+                                <span className="text-xs text-slate-400">No items recorded</span>
+                              )
                             ) : (
                               <span className="truncate">{v == null || v === '' ? '—' : String(v)}</span>
                             )}

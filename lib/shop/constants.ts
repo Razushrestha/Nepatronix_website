@@ -30,7 +30,7 @@ export const SHOP_ORDER_STATUSES = [
   { value: 'pending_payment', label: 'Pending payment', color: 'yellow' },
   { value: 'paid', label: 'Paid', color: 'green' },
   { value: 'packed', label: 'Packed', color: 'blue' },
-  { value: 'picked_up', label: 'Picked up', color: 'purple' },
+  { value: 'picked_up', label: 'Dispatched / Out for delivery', color: 'purple' },
   { value: 'delivered', label: 'Delivered', color: 'green' },
   { value: 'cancelled', label: 'Cancelled', color: 'red' },
 ] as const
@@ -50,7 +50,7 @@ export const CSV_TEMPLATE_HEADERS = [
 
 export function formatNpr(amount: number): string {
   const n = Number.isFinite(amount) ? amount : 0
-  return `NPR ${n.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+  return `NPR ${n.toLocaleString('en-IN', { maximumFractionDigits: Number.isInteger(n) ? 0 : 2 })}`
 }
 
 /** Turn a SKU into a readable product name when the name field is still empty. */

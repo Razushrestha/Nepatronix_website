@@ -52,7 +52,7 @@ export default async function SiteLayout({
   children: React.ReactNode;
 }>) {
   const reviewSchema = await getOrgReviewSchema();
-  const jsonLd = buildOrgJsonLd(reviewSchema);
+  const jsonLd = await buildOrgJsonLd(reviewSchema);
 
   return (
     <>

@@ -32,11 +32,25 @@ export function PwaInstall() {
   const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
-    if (isStandalone() || localStorage.getItem(DISMISS_KEY) === "1") return;
-
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
+      (async () => {
+        try {
+          let hadLegacyShopCache = false;
+          if ("caches" in window) {
+            hadLegacyShopCache = await window.caches.delete("nepatronix-app-v4");
+          }
+          const reg = await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
+          await reg.update();
+          if (hadLegacyShopCache && window.location.pathname.startsWith("/shop")) {
+            window.location.reload();
+          }
+        } catch {
+          /* ignore */
+        }
+      })();
     }
+
+    if (isStandalone() || localStorage.getItem(DISMISS_KEY) === "1") return;
 
     const onPrompt = (event: Event) => {
       event.preventDefault();

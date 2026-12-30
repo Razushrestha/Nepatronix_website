@@ -7,6 +7,7 @@ import { requireRole, hashPassword } from '@/lib/auth'
 import { postLinkToFacebook, isFacebookConfigured } from '@/lib/facebook'
 import { prepareShopProductBody } from '@/lib/shop/prepare-product'
 import { persistShopImages } from '@/lib/shop/persist-image'
+import { enrichOrderItemsList } from '@/lib/shop/order-items'
 
 export const runtime = 'nodejs'
 
@@ -26,8 +27,12 @@ export async function GET(
   const projection = collection === 'adminusers' ? '-passwordHash' : undefined
   const doc = await Model.findById(id, projection).lean()
   if (!doc) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  const item = JSON.parse(JSON.stringify(doc)) as Record<string, unknown>
+  if (collection === 'shoporders') {
+    await enrichOrderItemsList([item])
+  }
   return NextResponse.json(
-    { item: JSON.parse(JSON.stringify(doc)) },
+    { item },
     { headers: { 'Cache-Control': 'no-store' } }
   )
 }

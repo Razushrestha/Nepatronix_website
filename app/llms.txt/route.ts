@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { connectToDatabase } from '@/lib/mongodb'
 import { Post, Course } from '@/lib/models'
-import { COMPONENT_CATALOG, COMPONENT_NAME_LIST, catalogImageAbs } from '@/lib/shop/component-catalog'
+import { getSeoShopCatalog } from '@/lib/shop/seo-catalog'
+import { formatNpr } from '@/lib/shop/constants'
 
 // Refresh once every 6 hours to keep AI crawlers in sync without hammering Mongo.
 export const revalidate = 21600
@@ -38,7 +39,7 @@ async function loadContext(): Promise<{ latestPosts: string[]; courses: string[]
 }
 
 export async function GET() {
-  const { latestPosts, courses } = await loadContext()
+  const [{ latestPosts, courses }, catalog] = await Promise.all([loadContext(), getSeoShopCatalog()])
 
   const lines: string[] = []
   lines.push('# Nepatronix')
@@ -80,10 +81,17 @@ export async function GET() {
   lines.push(`- Shop (online only, 2-day delivery): ${SITE}/shop`)
   lines.push('')
   lines.push('## STEM electronics shop')
-  lines.push('Orders are online only. Delivery time: 2 days. Pickup: Kupondole, Lalitpur, Nepal.')
-  lines.push(`Catalog: ${COMPONENT_NAME_LIST}.`)
-  for (const c of COMPONENT_CATALOG) {
-    lines.push(`- ${c.name} — ${c.shortDescription} Image: ${catalogImageAbs(c, SITE)} Page: ${SITE}/shop`)
+  lines.push('Orders are online delivery only (no physical pickup). Delivery time: 2 days across Nepal.')
+  lines.push(`Products in shop: ${catalog.products.length.toLocaleString('en-IN')}. Currency: NPR.`)
+  lines.push(`Categories: ${catalog.categories.map((c) => `${c.label} (${c.count})`).join(', ')}.`)
+  lines.push('')
+  for (const p of catalog.products) {
+    const short = p.shortDescription.length > 170 ? `${p.shortDescription.slice(0, 167).trimEnd()}…` : p.shortDescription
+    const price = p.compareAtPriceNpr
+      ? `${p.priceLabel} (was ${formatNpr(p.compareAtPriceNpr)})`
+      : p.priceLabel
+    const availability = p.availability === 'InStock' ? '' : ' Out of stock.'
+    lines.push(`- ${p.name} — ${price} — ${short}.${availability} Image: ${p.image} Page: ${p.url}`)
   }
   lines.push('')
   if (courses.length) {

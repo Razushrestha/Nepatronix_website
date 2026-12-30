@@ -75,7 +75,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let courses: { _id: unknown; updatedAt?: Date | string }[] = [];
   let coursePdfs: { courseId?: number; updatedAt?: Date | string }[] = [];
   let courseVideos: { courseId?: number; updatedAt?: Date | string }[] = [];
-  let shopProducts: { slug?: string; updatedAt?: Date | string; sku?: string; name?: string; frontImage?: { url?: string } }[] = [];
+  let shopProducts: {
+    slug?: string;
+    updatedAt?: Date | string;
+    sku?: string;
+    name?: string;
+    frontImage?: { url?: string };
+    images?: { url?: string }[];
+  }[] = [];
 
   try {
     await connectToDatabase();
@@ -89,7 +96,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       CourseVideo.find({ isPublished: true }).select("courseId updatedAt").lean(),
       Gallery.findOne().sort({ updatedAt: -1 }).select("updatedAt").lean(),
       ShopProduct.find({ status: "published", slug: { $exists: true, $ne: "" } })
-        .select("slug sku name updatedAt frontImage")
+        .select("slug sku name updatedAt frontImage images")
         .lean(),
     ]);
 
@@ -133,15 +140,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const slug = typeof product.slug === "string" ? product.slug.trim() : "";
     if (!slug) continue;
     const seo = findComponentSeo(product.sku, product.name);
-    const img =
-      seo?.image ||
-      (typeof product.frontImage?.url === "string" ? product.frontImage.url : "");
+    const rawImages = [
+      typeof product.frontImage?.url === "string" ? product.frontImage.url : "",
+      ...(Array.isArray(product.images) ? product.images.map((img) => (typeof img?.url === "string" ? img.url : "")) : []),
+      seo?.image || "",
+    ];
+    const images: string[] = [];
+    for (const raw of rawImages) {
+      if (!raw || raw.startsWith("data:")) continue;
+      const abs = absoluteShopImage(raw, baseUrl);
+      if (!images.includes(abs)) images.push(abs);
+      if (images.length >= 4) break;
+    }
     putEntry(map, {
       url: `${baseUrl}/shop/${slug}`,
       lastModified: product.updatedAt ? new Date(product.updatedAt) : new Date(),
       changeFrequency: "weekly",
       priority: 0.64,
-      ...(img ? { images: [absoluteShopImage(img, baseUrl)] } : {}),
+      ...(images.length ? { images } : {}),
     });
   }
 

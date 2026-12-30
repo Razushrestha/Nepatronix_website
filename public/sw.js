@@ -1,5 +1,5 @@
-const CACHE = "nepatronix-app-v4";
-const PRECACHE = ["/", "/shop", "/icons/icon-192.png", "/icons/icon-512.png", "/logo.png"];
+const CACHE = "nepatronix-app-v5";
+const PRECACHE = ["/", "/icons/icon-192.png", "/icons/icon-512.png", "/logo.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -21,12 +21,15 @@ self.addEventListener("activate", (event) => {
 });
 
 function bypass(url) {
-  const path = new URL(url).pathname;
+  const u = new URL(url);
+  const path = u.pathname;
   return (
     path.startsWith("/api/") ||
+    path.startsWith("/shop") ||
     path.startsWith("/admin") ||
     path.startsWith("/hr") ||
-    path.startsWith("/attendance")
+    path.startsWith("/attendance") ||
+    u.searchParams.has("_rsc")
   );
 }
 
@@ -36,6 +39,23 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (bypass(url)) return;
+
+  // Network-first for HTML page navigations; cache-first only for static assets
+  if (request.mode === "navigate") {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE);
+        try {
+          const response = await fetch(request);
+          if (response && response.ok) cache.put(request, response.clone());
+          return response;
+        } catch {
+          return (await cache.match(request)) || (await cache.match("/")) || Response.error();
+        }
+      })()
+    );
+    return;
+  }
 
   event.respondWith(
     (async () => {

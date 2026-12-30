@@ -22,6 +22,7 @@ export type FieldType =
   | 'group'
   | 'readonly'
   | 'seo'
+  | 'order_items'
 
 export interface FieldDef {
   name: string
@@ -43,7 +44,7 @@ export interface ColumnDef {
   key: string
   label: string
   /** render hint */
-  type?: 'text' | 'badge' | 'date' | 'image' | 'boolean' | 'email'
+  type?: 'text' | 'badge' | 'date' | 'image' | 'boolean' | 'email' | 'order_items' | 'currency_npr'
 }
 
 export interface CollectionConfig {
@@ -818,7 +819,7 @@ export const collections: CollectionConfig[] = [
     group: 'Shop',
     icon: 'clipboard',
     noCreate: true,
-    searchFields: ['orderId', 'email', 'name', 'phone'],
+    searchFields: ['orderId', 'email', 'name', 'phone', 'secondaryPhone', 'city', 'deliveryLocation', 'landmark', 'items.name', 'items.sku'],
     statusField: 'status',
     statusOptions: SHOP_ORDER_STATUSES.map((s) => ({ value: s.value, label: s.label, color: s.color })),
     defaultSort: '-createdAt',
@@ -826,7 +827,8 @@ export const collections: CollectionConfig[] = [
       { key: 'orderId', label: 'Order' },
       { key: 'name', label: 'Buyer' },
       { key: 'email', label: 'Email', type: 'email' },
-      { key: 'totalNpr', label: 'Total (NPR)' },
+      { key: 'items', label: 'Components & Qty', type: 'order_items' },
+      { key: 'totalNpr', label: 'Total (NPR)', type: 'currency_npr' },
       { key: 'status', label: 'Status', type: 'badge' },
       { key: 'createdAt', label: 'Placed', type: 'date' },
     ],
@@ -834,14 +836,18 @@ export const collections: CollectionConfig[] = [
       { name: 'orderId', label: 'Order ID', type: 'readonly' },
       { name: 'name', label: 'Buyer name', type: 'text', required: true },
       { name: 'email', label: 'Email', type: 'text', required: true },
-      { name: 'phone', label: 'Phone', type: 'text' },
+      { name: 'phone', label: 'Primary contact phone', type: 'text' },
+      { name: 'secondaryPhone', label: 'Secondary contact phone', type: 'text' },
       { name: 'fulfillment', label: 'Fulfillment', type: 'select', options: [
-        { value: 'pickup', label: 'Pickup (Kupondole)' },
-        { value: 'delivery', label: 'Delivery' },
+        { value: 'delivery', label: 'Online Delivery (2-Day Doorstep)' },
       ] },
-      { name: 'notes', label: 'Notes', type: 'textarea', fullWidth: true },
-      { name: 'totalNpr', label: 'Total (NPR)', type: 'number' },
+      { name: 'city', label: 'City / District', type: 'text' },
+      { name: 'deliveryLocation', label: 'Delivery location (Area / Street / Ward)', type: 'text' },
+      { name: 'landmark', label: 'Nearest landmark', type: 'text' },
       { name: 'status', label: 'Status', type: 'select', options: SHOP_ORDER_STATUSES.map((s) => ({ value: s.value, label: s.label })) },
+      { name: 'items', label: 'Ordered components', type: 'order_items', fullWidth: true },
+      { name: 'totalNpr', label: 'Total amount (NPR)', type: 'number' },
+      { name: 'notes', label: 'Notes', type: 'textarea', fullWidth: true },
       { name: 'resendId', label: 'Resend message ID', type: 'readonly' },
       { name: 'emailError', label: 'Last email error', type: 'readonly' },
     ],

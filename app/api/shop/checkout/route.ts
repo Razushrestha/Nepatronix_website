@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { connectToDatabase } from '@/lib/mongodb'
 import { ShopOrder, ShopProduct } from '@/lib/models'
 import { makeOrderId } from '@/lib/shop/constants'
+import { normalizeShopMediaUrl } from '@/lib/shop/order-items'
 import { sendShopOrderEmail } from '@/lib/shop/send-order-email'
 
 export const runtime = 'nodejs'
@@ -35,20 +36,42 @@ export async function POST(req: NextRequest) {
   const name = String(body.name || '').trim()
   const email = String(body.email || '').trim().toLowerCase()
   const phone = String(body.phone || '').trim()
+  const secondaryPhone = String(body.secondaryPhone || '').trim()
+  const city = String(body.city || '').trim()
+  const deliveryLocation = String(body.deliveryLocation || '').trim()
+  const landmark = String(body.landmark || '').trim()
+  const buyerPan = String(body.buyerPan || '').trim()
   const notes = String(body.notes || '').trim()
-  const fulfillment = body.fulfillment === 'delivery' ? 'delivery' : 'pickup'
+  const fulfillment = 'delivery' as const
   const rawItems = Array.isArray(body.items) ? body.items : []
 
   if (!name || !EMAIL_RE.test(email)) {
-    return NextResponse.json({ error: 'Name and a valid email are required' }, { status: 400 })
+    return NextResponse.json({ error: 'Full name and a valid email address are required' }, { status: 400 })
+  }
+  if (!phone) {
+    return NextResponse.json({ error: 'Primary contact phone number is required' }, { status: 400 })
+  }
+  if (!city || !deliveryLocation || !landmark) {
+    return NextResponse.json(
+      { error: 'Please enter your city/district, delivery location (street/area), and nearest landmark for delivery' },
+      { status: 400 }
+    )
   }
   if (!rawItems.length) {
     return NextResponse.json({ error: 'Cart is empty' }, { status: 400 })
   }
 
+  const composedAddress = [
+    deliveryLocation,
+    landmark ? `Near ${landmark}` : '',
+    city,
+  ]
+    .filter(Boolean)
+    .join(', ')
+
   await connectToDatabase()
 
-  const lines: { sku: string; name: string; qty: number; priceNpr: number }[] = []
+  const lines: { sku: string; name: string; qty: number; priceNpr: number; imageUrl: string }[] = []
   for (const raw of rawItems) {
     const sku = String(raw.sku || '').trim().toUpperCase()
     const qty = Math.max(0, Math.floor(Number(raw.qty) || 0))
@@ -60,11 +83,16 @@ export async function POST(req: NextRequest) {
     if (product.stock < qty) {
       return NextResponse.json({ error: `${product.name} has only ${product.stock} in stock` }, { status: 400 })
     }
+    const rawImg =
+      (product.frontImage as { url?: string } | undefined)?.url ||
+      (Array.isArray(product.images) ? (product.images[0] as { url?: string } | undefined)?.url : '') ||
+      '/shop-placeholder.svg'
     lines.push({
       sku: product.sku,
       name: product.name,
       qty,
       priceNpr: Number(product.priceNpr) || 0,
+      imageUrl: normalizeShopMediaUrl(rawImg),
     })
   }
 
@@ -72,7 +100,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Cart is empty' }, { status: 400 })
   }
 
-  const totalNpr = lines.reduce((s, l) => s + l.qty * l.priceNpr, 0)
+  const subtotalNpr = lines.reduce((s, l) => s + l.qty * l.priceNpr, 0)
+  const totalNpr = subtotalNpr
   const orderId = makeOrderId()
 
   for (const line of lines) {
@@ -91,8 +120,13 @@ export async function POST(req: NextRequest) {
     name,
     email,
     phone,
+    secondaryPhone,
+    city,
+    deliveryLocation,
+    landmark,
     fulfillment,
     items: lines,
+    subtotalNpr,
     totalNpr,
   })
 
@@ -101,9 +135,16 @@ export async function POST(req: NextRequest) {
     email,
     name,
     phone,
+    secondaryPhone,
+    city,
+    deliveryLocation,
+    landmark,
+    buyerPan,
+    buyerAddress: composedAddress,
     notes,
     fulfillment,
     items: lines,
+    subtotalNpr,
     totalNpr,
     status: 'pending_payment',
     resendId: emailResult.id || '',

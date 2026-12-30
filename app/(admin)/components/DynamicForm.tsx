@@ -5,6 +5,7 @@ import type { CollectionConfig, FieldDef } from '@/lib/admin-collections'
 import { ImageField, ImagesField, FileField } from './Uploader'
 import RichTextEditor from './RichTextEditor'
 import SeoPanel from './SeoPanel'
+import OrderItemsEditor from './OrderItemsEditor'
 import { portableTextToHtml } from '@/lib/portable-text'
 import { adminInput } from './ui'
 import { humanizeSku, slugifyShop } from '@/lib/shop/constants'
@@ -199,6 +200,18 @@ export default function DynamicForm({
             pathPrefix={config.slug === 'shopproducts' ? '/shop/' : '/blog/'}
           />
         )
+      case 'order_items':
+        return (
+          <OrderItemsEditor
+            orderData={data}
+            onPatch={(patch) => {
+              setData((d) => ({
+                ...d,
+                ...patch,
+              }))
+            }}
+          />
+        )
       case 'group':
         if (f.object) {
           return (
@@ -222,15 +235,15 @@ export default function DynamicForm({
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
         {config.fields.map((f) => (
-          <div key={f.name} className={f.fullWidth || f.type === 'group' || f.type === 'images' || f.type === 'richtext' || f.type === 'seo' ? 'md:col-span-2' : ''}>
-            {f.type !== 'seo' && (
+          <div key={f.name} className={f.fullWidth || f.type === 'group' || f.type === 'images' || f.type === 'richtext' || f.type === 'seo' || f.type === 'order_items' ? 'md:col-span-2' : ''}>
+            {f.type !== 'seo' && f.type !== 'order_items' && (
               <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 {f.label}
                 {f.required && <span className="text-[#C1121F]"> *</span>}
               </label>
             )}
             {renderField(f)}
-            {f.type !== 'seo' && f.help && <p className="text-slate-500 text-xs mt-1">{f.help}</p>}
+            {f.type !== 'seo' && f.type !== 'order_items' && f.help && <p className="text-slate-500 text-xs mt-1">{f.help}</p>}
           </div>
         ))}
       </div>

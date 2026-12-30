@@ -529,6 +529,7 @@ const ShopOrderItemSchema = new Schema(
     name: String,
     qty: Number,
     priceNpr: Number,
+    imageUrl: { type: String, default: '' },
   },
   { _id: false }
 )
@@ -538,9 +539,22 @@ const ShopOrderSchema = new Schema(
     email: { type: String, required: true, lowercase: true, trim: true },
     name: { type: String, required: true, trim: true },
     phone: { type: String, default: '' },
+    secondaryPhone: { type: String, default: '' },
+    city: { type: String, default: '' },
+    deliveryLocation: { type: String, default: '' },
+    landmark: { type: String, default: '' },
+    buyerPan: { type: String, default: '' },
+    buyerAddress: { type: String, default: '' },
     notes: { type: String, default: '' },
-    fulfillment: { type: String, enum: ['pickup', 'delivery'], default: 'pickup' },
+    fulfillment: { type: String, enum: ['pickup', 'delivery'], default: 'delivery' },
     items: { type: [ShopOrderItemSchema], default: [] },
+    subtotalNpr: { type: Number, min: 0 },
+    discountType: { type: String, enum: ['amount', 'percent'], default: 'amount' },
+    discountValue: { type: Number, default: 0, min: 0 },
+    discountNpr: { type: Number, default: 0, min: 0 },
+    vatEnabled: { type: Boolean, default: false },
+    vatPercent: { type: Number, default: 13, min: 0 },
+    vatNpr: { type: Number, default: 0, min: 0 },
     totalNpr: { type: Number, required: true, min: 0 },
     status: {
       type: String,
@@ -552,6 +566,12 @@ const ShopOrderSchema = new Schema(
   },
   { timestamps: true }
 )
+if (
+  models.ShopOrder &&
+  (!models.ShopOrder.schema.path('discountType') || !models.ShopOrder.schema.path('secondaryPhone'))
+) {
+  delete models.ShopOrder
+}
 export const ShopOrder = makeModel('ShopOrder', ShopOrderSchema)
 
 export const modelsMap = {

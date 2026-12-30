@@ -31,7 +31,7 @@ export const HOME_FAQS: FaqQA[] = [
   {
     question: 'Can I buy Arduino, ESP32 and sensors from Nepatronix?',
     answer:
-      'Yes. The Nepatronix shop is online only with 2-day delivery anywhere in Nepal. Browse components and kits at https://nepatronix.org/shop. Pickup is at Kupondole, Lalitpur. Pay by QR after checkout.',
+      'Yes. The Nepatronix shop is online delivery only (no physical pickup) with 2-day doorstep delivery anywhere in Nepal. Browse components and kits at https://nepatronix.org/shop and pay by QR after checkout.',
   },
   {
     question: 'How much do Nepatronix courses cost?',
@@ -118,7 +118,7 @@ export const SHOP_FAQS: FaqQA[] = [
   {
     question: 'How do I pay for Shop orders?',
     answer:
-      'Place the order with your email. Nepatronix sends a payment QR plus the component list and prices to that inbox. Include the order ID in the payment remarks, then reply with a screenshot. Pickup is at Kupondole, Lalitpur unless you requested delivery.',
+      'Place your order online with your delivery location, nearest landmark, and contact numbers, then scan our Global IME Bank or eSewa QR on the order confirmation page. Include the order ID in the payment remarks and share your payment screenshot for 2-day doorstep delivery.',
   },
   {
     question: 'Can I order electronics components online in Nepal?',

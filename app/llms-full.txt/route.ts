@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { connectToDatabase } from '@/lib/mongodb'
 import { Post, Course, Testimonial } from '@/lib/models'
-import { COMPONENT_CATALOG, catalogImageAbs } from '@/lib/shop/component-catalog'
+import { getSeoShopCatalog } from '@/lib/shop/seo-catalog'
+import { formatNpr } from '@/lib/shop/constants'
 import { blogBodyToPlainText } from '@/lib/portable-text'
 
 export const revalidate = 21600
@@ -69,7 +70,7 @@ function fmtDate(d: Date | string | undefined): string {
 }
 
 export async function GET() {
-  const { posts, courses, reviews } = await loadEverything()
+  const [{ posts, courses, reviews }, catalog] = await Promise.all([loadEverything(), getSeoShopCatalog()])
 
   const lines: string[] = []
   lines.push('# Nepatronix — Full LLM Guide')
@@ -113,19 +114,29 @@ export async function GET() {
   lines.push('- Q: Does Nepatronix build custom products? A: Yes, through the Meta-Tronix vertical (custom software, websites, IoT hardware).')
   lines.push('- Q: Can I buy Arduino and sensors online from Nepatronix? A: Yes. The shop is online only with 2-day delivery in Nepal. Catalog: ' + SITE + '/shop')
   lines.push('')
-  lines.push('## STEM electronics catalog (name, description, image)')
-  lines.push('Online orders only. Delivery: 2 days. Location: Kupondole, Lalitpur, Nepal. Currency: NPR.')
+  lines.push('## STEM electronics catalog (title, description, price, image, URL)')
+  lines.push(
+    `Online orders only. Delivery: 2 days. Location: Kupondole, Lalitpur, Nepal. Currency: NPR. Products: ${catalog.products.length.toLocaleString('en-IN')}.`
+  )
   lines.push('')
-  for (const c of COMPONENT_CATALOG) {
-    lines.push(`### ${c.name}`)
-    lines.push(`SKU prefix: ${c.skuHint}`)
-    lines.push(`Category: ${c.category}`)
-    lines.push(`Image: ${catalogImageAbs(c, SITE)}`)
-    lines.push(`Summary: ${c.shortDescription}`)
-    lines.push(`Description: ${c.description}`)
-    if (c.specifications) lines.push(`Specs: ${c.specifications.replace(/\n/g, ' | ')}`)
-    lines.push(`Keywords: ${c.keywords.join(', ')}`)
-    for (const faq of c.faqs) {
+  for (const p of catalog.products) {
+    lines.push(`### ${p.name}`)
+    lines.push(`URL: ${p.url}`)
+    lines.push(`SKU: ${p.sku}`)
+    lines.push(`Category: ${p.categoryLabel}`)
+    lines.push(
+      p.compareAtPriceNpr
+        ? `Price: ${p.priceLabel} (compare-at ${formatNpr(p.compareAtPriceNpr)})`
+        : `Price: ${p.priceLabel}`
+    )
+    lines.push(`Availability: ${p.availability === 'InStock' ? `In stock (${p.stock} ${p.unit})` : 'Out of stock'}`)
+    lines.push(`Image: ${p.image}`)
+    if (p.images.length > 1) lines.push(`Images: ${p.images.join(' | ')}`)
+    lines.push(`Summary: ${p.shortDescription}`)
+    if (p.description) lines.push(`Description: ${p.description.replace(/\n+/g, ' | ')}`)
+    if (p.specifications) lines.push(`Specs: ${p.specifications.replace(/\n/g, ' | ')}`)
+    if (p.keywords.length) lines.push(`Keywords: ${p.keywords.join(', ')}`)
+    for (const faq of p.faqs) {
       lines.push(`- Q: ${faq.question} A: ${faq.answer}`)
     }
     lines.push('')

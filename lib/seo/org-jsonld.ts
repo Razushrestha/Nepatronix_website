@@ -1,9 +1,29 @@
 import { SITE_URL, ORG_ID } from './jsonLd'
 import { GEO } from './geo'
-import { COMPONENT_NAME_LIST } from '@/lib/shop/component-catalog'
+import { getSeoShopCatalog } from '@/lib/shop/seo-catalog'
 import type { getOrgReviewSchema } from './org-reviews'
 
-export function buildOrgJsonLd(reviewSchema: Awaited<ReturnType<typeof getOrgReviewSchema>>) {
+const ORG_CATALOG_PRODUCT_LIMIT = 24
+
+export async function buildOrgJsonLd(reviewSchema: Awaited<ReturnType<typeof getOrgReviewSchema>>) {
+  const catalog = await getSeoShopCatalog()
+  const products = catalog.products
+  const shopOffers = products.slice(0, ORG_CATALOG_PRODUCT_LIMIT).map((p) => ({
+    '@type': 'Offer',
+    url: p.url,
+    priceCurrency: p.currency,
+    ...(p.priceNpr != null ? { price: String(p.priceNpr) } : {}),
+    availability: `https://schema.org/${p.availability}`,
+    itemOffered: {
+      '@type': 'Product',
+      name: p.name,
+      sku: p.sku,
+      url: p.url,
+      image: p.image,
+      description: p.shortDescription,
+      category: p.categoryLabel,
+    },
+  }))
   const org: Record<string, unknown> = {
     '@type': ['EducationalOrganization', 'LocalBusiness'],
     '@id': ORG_ID,
@@ -68,13 +88,15 @@ export function buildOrgJsonLd(reviewSchema: Awaited<ReturnType<typeof getOrgRev
         { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Product Engineering' } },
         {
           '@type': 'Offer',
+          url: `${SITE_URL}/shop`,
           itemOffered: {
             '@type': 'OnlineStore',
             name: 'Nepatronix STEM Shop',
             url: `${SITE_URL}/shop`,
-            description: `Online-only Arduino, ESP32 and STEM components. 2-day delivery in Nepal. Catalog: ${COMPONENT_NAME_LIST.slice(0, 220)}`,
+            description: `Online-only Arduino, ESP32, sensors and STEM components. 2-day delivery in Nepal. ${products.length.toLocaleString('en-IN')} products across ${catalog.categories.map((c) => `${c.label} (${c.count})`).join(', ')}.`,
           },
         },
+        ...shopOffers,
       ],
     },
   }

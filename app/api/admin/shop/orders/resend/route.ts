@@ -22,11 +22,16 @@ export async function POST(req: NextRequest) {
   for (const id of ids) {
     const order = await ShopOrder.findById(id)
     if (!order) continue
+    const o = order as unknown as Record<string, unknown>
     const result = await sendShopOrderEmail({
       orderId: order.orderId,
       name: order.name,
       email: order.email,
       phone: order.phone,
+      secondaryPhone: String(o.secondaryPhone || ''),
+      city: String(o.city || ''),
+      deliveryLocation: String(o.deliveryLocation || ''),
+      landmark: String(o.landmark || ''),
       fulfillment: order.fulfillment,
       items: order.items.map((i) => ({
         sku: i.sku || '',

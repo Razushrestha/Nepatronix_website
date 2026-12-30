@@ -12,31 +12,50 @@ import { AddToCartButton } from "../AddToCartButton";
 
 export const revalidate = 120;
 
+function absoluteProductImages(product: { imageUrl: string; catalogImage: string; images: { url: string }[] }): string[] {
+  const raw = [product.imageUrl, product.catalogImage, ...product.images.map((img) => img.url)];
+  const out: string[] = [];
+  for (const value of raw) {
+    const url = String(value || "").trim();
+    if (!url || url.startsWith("data:")) continue;
+    const abs = absoluteShopImage(url);
+    if (!out.includes(abs)) out.push(abs);
+  }
+  return out.length ? out : [`${SITE_URL}/shop-placeholder.svg`];
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const product = await getPublishedProduct(slug);
   if (!product) return { title: "Product not found" };
-  const ogImage = absoluteShopImage(product.catalogImage || product.imageUrl);
+  const images = absoluteProductImages(product);
+  const ogImage = images[0];
+  const description =
+    product.seoDescription ||
+    product.shortDescription ||
+    `Buy ${product.name} online in Nepal from Nepatronix, Kupondole Lalitpur. 2-day delivery.`;
   return {
     title: product.seoTitle || `${product.name} in Nepal | Nepatronix Shop`,
-    description:
-      product.seoDescription ||
-      product.shortDescription ||
-      `Buy ${product.name} online in Nepal from Nepatronix, Kupondole Lalitpur. 2-day delivery.`,
+    description,
     keywords: product.keywords,
     alternates: { canonical: `${SITE_URL}/shop/${product.slug}` },
     robots: indexingRobots,
-    other: geoMetaTags,
+    other: {
+      ...geoMetaTags,
+      "product:price:amount": String(product.priceNpr),
+      "product:price:currency": "NPR",
+      "product:availability": product.stock > 0 ? "in stock" : "out of stock",
+    },
     openGraph: {
       title: product.seoTitle || product.name,
-      description: product.shortDescription,
+      description,
       url: `${SITE_URL}/shop/${product.slug}`,
-      images: [{ url: ogImage, alt: product.imageAlt }],
+      images: images.slice(0, 4).map((url) => ({ url, alt: product.imageAlt })),
     },
     twitter: {
       card: "summary_large_image",
       title: product.name,
-      description: product.shortDescription,
+      description,
       images: [ogImage],
     },
   };
@@ -52,26 +71,43 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     { name: "Shop", url: `${SITE_URL}/shop` },
     { name: product.name, url: `${SITE_URL}/shop/${product.slug}` },
   ]);
-  const productImage = absoluteShopImage(product.catalogImage || product.imageUrl);
+  const productImages = absoluteProductImages(product);
+  const productUrl = `${SITE_URL}/shop/${product.slug}`;
+  const additionalProperties = product.specifications
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 20)
+    .map((line) => {
+      const [k, ...rest] = line.split(":");
+      return {
+        "@type": "PropertyValue",
+        name: k.trim(),
+        value: rest.join(":").trim() || "—",
+      };
+    });
   const productLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
     sku: product.sku,
     mpn: product.sku,
+    url: productUrl,
     description: product.description || product.shortDescription,
-    image: [productImage, ...product.images.map((img) => absoluteShopImage(img.url))],
+    image: productImages,
     brand: { "@type": "Brand", name: "Nepatronix" },
     category: categoryLabel(String(product.category)),
     keywords: product.keywords.join(", "),
     seller: { "@id": `${SITE_URL}/#organization` },
     areaServed: { "@type": "Country", name: "Nepal" },
+    ...(additionalProperties.length ? { additionalProperty: additionalProperties } : {}),
     offers: {
       "@type": "Offer",
       priceCurrency: "NPR",
       price: String(product.priceNpr),
       availability: product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      url: `${SITE_URL}/shop/${product.slug}`,
+      url: productUrl,
+      seller: { "@id": `${SITE_URL}/#organization` },
       shippingDetails: {
         "@type": "OfferShippingDetails",
         deliveryTime: {
@@ -98,7 +134,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           {categoryLabel(String(product.category))}
         </p>
         <div className="mt-6 grid gap-10 md:grid-cols-2">
-          <ProductGallery name={product.name} frontUrl={product.frontImageUrl} backUrl={product.backImageUrl} />
+          <ProductGallery name={product.name} frontUrl={product.frontImageUrl} backUrl={product.backImageUrl} images={product.images} />
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0a3d62]">{product.sku}</p>
             <h1 className="mt-2 text-3xl font-bold text-[#020617]">{product.name}</h1>
@@ -106,7 +142,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             {product.compareAtPriceNpr ? (
               <p className="text-sm text-slate-400 line-through">{formatNpr(product.compareAtPriceNpr)}</p>
             ) : null}
-            <p className="mt-4 leading-relaxed text-slate-600">{product.shortDescription}</p>
+            {product.shortDescription &&
+            (!product.description ||
+              !product.description
+                .toLowerCase()
+                .startsWith(product.shortDescription.replace(/\.{3}$/, "").trim().slice(0, 48).toLowerCase())) ? (
+              <p className="mt-4 leading-relaxed text-slate-600">{product.shortDescription}</p>
+            ) : null}
             {product.description ? (
               <div className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-slate-600">{product.description.replace(/<[^>]+>/g, " ")}</div>
             ) : null}
